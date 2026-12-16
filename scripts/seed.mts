@@ -2,6 +2,7 @@
 // DEV ONLY fictional posts, replies, sample organizations and synthetic votes.
 // Usage: node --env-file=.env.local scripts/seed.mts [--fixtures] [--reset]
 import postgres from "postgres";
+import { chapters } from "./seed-data/chapters.mts";
 import { fixtureCategories, fixtureComments, fixtureOrgs, fixturePosts, fixtureSchools } from "./seed-data/fixtures.mts";
 
 const url = process.env.DATABASE_URL;
@@ -28,6 +29,11 @@ await sql.begin(async (tx) => {
   for (const [i, c] of fixtureCategories.entries()) {
     await tx`insert into categories (slug, name, sort_order) values (${c.slug}, ${c.name}, ${i})
              on conflict (slug) do update set name = excluded.name, sort_order = excluded.sort_order`;
+  }
+  for (const c of chapters) {
+    await tx`insert into organizations (school_id, kind, name, verified)
+             values ((select id from schools where slug = ${c.school}), ${c.kind}, ${c.name}, true)
+             on conflict (school_id, kind, name) do update set verified = true, active = true`;
   }
   if (!withFixtures) return;
 
