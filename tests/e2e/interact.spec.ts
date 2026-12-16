@@ -37,7 +37,7 @@ test("post, reply, vote and report anonymously; votes persist after refresh", as
 
   // Nested reply
   const nested = `Nested reply ${uniq()}`;
-  await page.locator("summary", { hasText: "Reply" }).first().click();
+  await page.getByRole("button", { name: "Reply", exact: true }).first().click();
   await page.getByLabel("Your reply").first().fill(nested);
   await page.getByRole("button", { name: "Reply anonymously" }).nth(1).click();
   await expect(page.getByText(nested)).toBeVisible();

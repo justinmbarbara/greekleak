@@ -12,8 +12,8 @@ export default async function ReportPage({ params }: PageProps<"/report/[type]/[
   if (!parsed.success) notFound();
   const { type } = parsed.data;
   return (
-    <div className="-mx-3 mt-4 max-w-2xl border-y border-line bg-surface px-3 py-4 sm:mx-0 sm:rounded sm:border sm:px-4">
-      <h1 className="font-serif text-xl font-bold">Report this {type}</h1>
+    <div className="bleed mt-4 max-w-2xl border-y border-line bg-surface px-4 py-5 sm:mt-6 sm:rounded-lg sm:border sm:px-6">
+      <h1 className="text-xl font-bold tracking-[-0.02em]">Report this {type}</h1>
       <p className="mt-1 text-sm text-muted">
         Reports go to the moderators. Unpopular opinions and criticism are allowed; report content that breaks a specific
         rule.

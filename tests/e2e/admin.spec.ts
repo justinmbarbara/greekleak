@@ -118,7 +118,7 @@ test("owner can run a sponsored campaign that is clearly labeled", async ({ page
   await visitor.goto(IU);
   const ad = visitor.getByRole("complementary", { name: "Advertisement" }).filter({ hasText: headline });
   await expect(ad).toBeVisible();
-  await expect(ad).toContainText("Advertisement");
+  await expect(ad).toContainText("Sponsored");
 
   // Turn ads back off and the slot disappears entirely.
   await page.goto("/admin/ads");

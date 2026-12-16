@@ -18,17 +18,16 @@ export default async function NewPostPage({ params }: P) {
   const categories = await listCategories();
   return (
     <>
-      <SchoolHeader school={school} active="discussion" />
-      <div className="-mx-3 max-w-3xl border-y border-line bg-surface px-3 py-4 sm:mx-0 sm:rounded sm:border sm:px-4">
-        <h2 className="font-serif text-xl font-bold">New anonymous post</h2>
+      <SchoolHeader school={school} active="discussion" showNewPost={false} />
+      <div className="bleed max-w-2xl border-y border-line bg-surface px-4 py-5 sm:rounded-lg sm:border sm:px-6">
+        <h2 className="text-xl font-bold tracking-[-0.02em]">New anonymous post</h2>
         <p className="mt-1 text-sm text-muted">
-          No account needed. Your post shows as “Anonymous”. Follow the{" "}
+          Shows as Anonymous. No account, no username. Talk about chapters, not private people.{" "}
           <Link href="/rules" className="link">
-            community rules
+            Rules
           </Link>
-          : opinions about chapters are fine, attacks on private individuals are not.
         </p>
-        <NewPostForm schoolSlug={school.slug} categories={categories} />
+        <NewPostForm schoolSlug={school.slug} categories={categories} cancelHref={`/schools/${school.slug}`} />
       </div>
     </>
   );

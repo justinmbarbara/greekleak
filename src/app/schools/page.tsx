@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { listSchools } from "@/lib/data";
 import { SchoolSearch } from "@/components/school-search";
@@ -14,18 +15,21 @@ export const metadata: Metadata = {
 
 export default function SchoolsPage({ searchParams }: PageProps<"/schools">) {
   return (
-    <div className="-mx-3 sm:mx-0">
-      <div className="px-3 pb-3 pt-4 sm:px-0">
-        <h1 className="mb-2 font-serif text-2xl font-extrabold">Universities</h1>
+    <div className="max-w-3xl">
+      <div className="pb-4 pt-6 sm:pt-8">
+        <h1 className="mb-3 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">Find your campus</h1>
         <Suspense fallback={<SchoolSearch />}>
           <SearchBox searchParams={searchParams} />
         </Suspense>
       </div>
-      <Suspense fallback={<Panel><div className="h-96" aria-busy="true" /></Panel>}>
+      <Suspense fallback={<Panel className="bleed"><div className="h-96" aria-busy="true" /></Panel>}>
         <Results searchParams={searchParams} />
       </Suspense>
-      <p className="mt-3 px-3 text-sm text-muted sm:px-0">
-        Don’t see your school? Boards are added as we expand. Use the contact page to request one.
+      <p className="mt-4 text-sm text-muted">
+        Don’t see your school? Boards are added as we expand.{" "}
+        <Link href="/contact" className="link">
+          Request one
+        </Link>
       </p>
     </div>
   );
@@ -40,8 +44,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/schools">["
   const q = first((await searchParams).q)?.slice(0, 80);
   const schools = (await listSchools({ q })).sort((a, b) => a.name.localeCompare(b.name));
   return (
-    <Panel title={q ? `Results for “${q}”` : "All universities"}>
-      <SchoolList schools={schools} now={new Date()} />
+    <Panel title={q ? `${schools.length} ${schools.length === 1 ? "result" : "results"} for “${q}”` : `All universities · ${schools.length}`} className="bleed">
+      <div className="pb-2">
+        <SchoolList schools={schools} now={new Date()} empty="No universities match that. Try the city or a short name like “IU”." />
+      </div>
     </Panel>
   );
 }

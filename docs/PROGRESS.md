@@ -90,3 +90,23 @@
 5. Generate `SESSION_SECRET`, `IP_HASH_SECRET`, `ADMIN_ENCRYPTION_KEY` (`openssl rand -base64 32` each) into Vercel; set `APP_ENV=staging`.
 6. `npm run admin:create -- you@example.com owner` against staging.
 Then: run e2e against staging, verify Turnstile + Upstash live, restore drill, real IU chapter list, lawyer review, production go/no-go.
+
+## Redesign (frontend only) ✅ local (2026-12-16), branch `claude/project-thread-i6fpt4`
+**Built**
+- New brand: lowercase Geist wordmark with accent full stop, drawn "gl." favicon, raspberry accent replacing the crimson (which read as IU/Alabama colors). Design system documented in `docs/DESIGN.md`.
+- Tokens rebuilt for light and a separate dark palette; manual theme toggle (localStorage, no flash) on top of OS default.
+- Sticky compact header with university finder. Homepage: search-first hero, popular campus chips, "Back to <last board>" (localStorage only), real trending posts from the launch board, active campuses, short "how it works".
+- Board: monogram header, pill sorts, scrolling category chips, foldable search on phones, continuous feed with horizontal vote pills, icon actions, stretched-link rows, real empty states, rules moved to a compact desktop card + one line on phones.
+- Post page: no full school header (breadcrumb instead), larger title/body, action bar, collapsed-until-focused composer, threaded replies without a vote column, inline reply composer with Cancel.
+- Rankings: rank / name (links to discussion) / % up · votes / rating / vote pill; unranked chapters grouped under a divider. Methodology and math unchanged.
+- New post: chip category picker, quieter counters, Cancel. Supporting pages restyled.
+- Ads: `AdSlot` no longer leaves an empty feed row when ads are off; labeled "Sponsored"; a second in-feed slot after post 16 (only when ads are on).
+- No backend, SQL, session, voting, ranking, Turnstile, rate-limit, header or URL changes.
+
+**Tested** (all run, all passing): typecheck, lint, production build, 50 Vitest (unit + DB), 74 Playwright (6 admin-on-mobile skipped by design) including axe WCAG A/AA light + dark on 9 pages and new tests for theme toggle, last-board shortcut and horizontal overflow. Overflow checked on 11 pages at 320/375/390/430/768/1024/1440: none.
+
+**Limitations**
+- Feed rows are taller than before (about 4.5 posts per phone screen vs 5.5) in exchange for readable previews and bigger touch targets.
+- Trending on home is the launch board only (no cross-school query exists yet).
+- No "OP" badge in replies: would need the server to expose an author-is-OP flag.
+- Not deployed; staging preview needs Justin's go-ahead.

@@ -1,15 +1,29 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { createComment } from "@/app/actions";
 import { LIMITS, type FormState } from "@/lib/validation";
 import { Turnstile } from "./turnstile";
 
-export function CommentForm({ postId, parentId, compact = false }: { postId: string; parentId?: string; compact?: boolean }) {
+export function CommentForm({
+  postId,
+  parentId,
+  compact = false,
+  autoFocus = false,
+  onPosted,
+  onCancel,
+}: {
+  postId: string;
+  parentId?: string;
+  compact?: boolean;
+  autoFocus?: boolean;
+  onPosted?: () => void;
+  onCancel?: () => void;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(createComment, { ok: false });
-  const formRef = useRef<HTMLFormElement>(null);
   // Controlled so a failed check or validation error doesn't wipe the reply.
   const [body, setBody] = useState("");
+  const [focused, setFocused] = useState(false);
   const [clearedFor, setClearedFor] = useState<number | undefined>();
   if (state.ok && state.resetKey && state.resetKey !== clearedFor) {
     setClearedFor(state.resetKey);
@@ -18,43 +32,49 @@ export function CommentForm({ postId, parentId, compact = false }: { postId: str
   const fid = `reply-${parentId ?? postId}`;
 
   useEffect(() => {
-    if (state.ok && state.resetKey) {
-      formRef.current?.closest("details")?.removeAttribute("open");
-    }
-  }, [state.ok, state.resetKey]);
+    if (state.ok && state.resetKey) onPosted?.();
+  }, [state.ok, state.resetKey, onPosted]);
+
+  const error = !state.ok ? (state.fieldErrors?.body ?? state.message) : undefined;
+  const expanded = compact || focused || body.length > 0 || Boolean(error);
+  const near = body.length > LIMITS.commentMax * 0.85;
 
   return (
-    <form ref={formRef} action={action} className="space-y-1.5">
+    <form action={action} className={compact ? "rounded-lg border border-line bg-surface p-2" : ""}>
       <input type="hidden" name="postId" value={postId} />
       {parentId ? <input type="hidden" name="parentId" value={parentId} /> : null}
-      <label htmlFor={fid} className={compact ? "sr-only" : "block text-sm font-semibold"}>
+      <label htmlFor={fid} className="sr-only">
         {parentId ? "Your reply" : "Add an anonymous reply"}
       </label>
       <textarea
         id={fid}
         name="body"
         required
+        autoFocus={autoFocus}
         maxLength={LIMITS.commentMax}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        rows={compact ? 3 : 4}
+        onFocus={() => setFocused(true)}
+        rows={expanded ? 3 : 1}
+        enterKeyHint="enter"
         aria-invalid={Boolean(state.fieldErrors?.body) || undefined}
         aria-describedby={`${fid}-msg`}
-        className="block w-full rounded border border-line bg-surface px-2 py-1.5 text-[15px] text-text aria-invalid:border-accent"
-        placeholder="Be blunt, not cruel. No names of private individuals."
+        className={`field resize-none [field-sizing:content] ${compact ? "min-h-20 border-0 px-2 py-1.5 focus:shadow-none" : expanded ? "min-h-24" : "min-h-11"} max-h-80`}
+        placeholder={parentId ? "Reply anonymously" : "Add an anonymous reply"}
       />
       <Turnstile action="comment" resetKey={state.resetKey} />
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-60"
-        >
+      <div className={`${expanded ? "flex" : "hidden"} mt-2 flex-wrap items-center gap-2`}>
+        <p id={`${fid}-msg`} role="status" className={`mr-auto min-w-0 text-[0.8125rem] ${state.ok ? "text-success" : error ? "text-accent" : "text-muted"}`}>
+          {state.ok ? state.message : error ?? (near ? `${body.length}/${LIMITS.commentMax}` : "Be blunt, not cruel. No private names.")}
+        </p>
+        {onCancel ? (
+          <button type="button" onClick={onCancel} className="btn rounded-full text-muted hover:bg-surface-2 hover:text-text">
+            Cancel
+          </button>
+        ) : null}
+        <button type="submit" disabled={pending || body.trim().length === 0} className="btn btn-primary rounded-full">
           {pending ? "Posting…" : "Reply anonymously"}
         </button>
-        <p id={`${fid}-msg`} role="status" className={`text-xs ${state.ok ? "text-muted" : "text-accent"}`}>
-          {state.fieldErrors?.body ?? state.message}
-        </p>
       </div>
     </form>
   );

@@ -34,6 +34,6 @@ Next.js 16 App Router (Cache Components ON: wrap request-time reads in `<Suspens
 ## Conventions
 - Server Components by default; keep client JS small.
 - Render user text as plain text only (React escaping). Never `dangerouslySetInnerHTML` user content.
-- Design tokens: off-white bg, charcoal text, muted red accent (`--accent`). Compact forum layout, small radii, no gradients.
+- Design system in `docs/DESIGN.md`: Geist, warm off-white / charcoal, raspberry accent (`--accent`), separate dark palette, shared `btn`/`field`/`chip`/`action` utilities, icons only from `src/components/icons.tsx`. No hard-coded colors, gradients or serif type.
 - Run `npm run typecheck && npm run lint && npm run test:db && npm run build` (and `npm run test:e2e` against a seeded DB) before reporting work done.
 - Update `docs/PROGRESS.md` at the end of every milestone.

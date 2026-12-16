@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Source_Serif_4 } from "next/font/google";
+import { Geist } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { DevBanner } from "@/components/dev-banner";
+import { themeScript } from "@/components/theme-toggle";
 import { siteConfig } from "@/lib/site";
 import "./globals.css";
 
-const serif = Source_Serif_4({
-  variable: "--font-serif-brand",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
-  weight: ["600", "800"],
   display: "swap",
 });
 
@@ -31,22 +31,27 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf9f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#15171a" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#191919" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={serif.variable}>
+    // data-theme is set before paint by themeScript, so React must not complain about it.
+    <html lang="en" className={geist.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <a href="#main" className="skip-link">
           Skip to content
         </a>
         <DevBanner />
         <SiteHeader />
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 pb-10 sm:px-4">
+        <main id="main" className="mx-auto w-full max-w-[1100px] flex-1 px-4 pb-12">
           {children}
         </main>
         <SiteFooter />

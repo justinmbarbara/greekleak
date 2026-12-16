@@ -1,6 +1,6 @@
 export const siteConfig = {
   name: "The Greek Leak",
-  tagline: "No accounts. Just opinions.",
+  tagline: "Greek life, unfiltered.",
   description:
     "Anonymous discussion boards and chapter rankings for Greek life at your university. No accounts, no usernames, no email.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",

@@ -28,11 +28,14 @@ export async function AdSlot({
   schoolSlug = null,
   suppressed = false,
   className = "",
+  asListItem = false,
 }: {
   placement: AdPlacement;
   schoolSlug?: string | null;
   suppressed?: boolean;
   className?: string;
+  /** Wrap in an <li> (for feeds) only when an ad actually renders, so no empty row is left behind. */
+  asListItem?: boolean;
 }) {
   if (suppressed) return null;
   const override = adsMode();
@@ -46,9 +49,9 @@ export async function AdSlot({
     const ad = await pickDirectAd(placement, schoolSlug);
     if (!ad) return null;
     inner = (
-      <a href={`/api/ads/${ad.id}/click?p=${placement}`} rel="sponsored nofollow noopener" target="_blank" className="block w-full p-3 text-left hover:bg-line/40">
-        <span className="block text-sm font-semibold">{ad.headline}</span>
-        {ad.body ? <span className="mt-0.5 block text-sm text-muted">{ad.body}</span> : null}
+      <a href={`/api/ads/${ad.id}/click?p=${placement}`} rel="sponsored nofollow noopener" target="_blank" className="block w-full rounded-md px-3 py-2.5 text-left hover:bg-surface-2">
+        <span className="block text-[0.9375rem] font-semibold">{ad.headline}</span>
+        {ad.body ? <span className="mt-0.5 block text-sm text-text-2">{ad.body}</span> : null}
         <span className="mt-1 block text-xs text-muted">{ad.advertiser}</span>
       </a>
     );
@@ -58,14 +61,16 @@ export async function AdSlot({
     inner = <AdSenseUnit client={process.env.NEXT_PUBLIC_ADSENSE_CLIENT} slot={slot} />;
   }
 
-  return (
+  const placeholder = setting === "placeholder";
+  const box = (
     <aside
       aria-label="Advertisement"
       data-ad-placement={placement}
-      className={`flex flex-col border border-dashed border-line bg-surface-2 ${className}`}
+      className={`flex flex-col rounded-lg border bg-surface ${placeholder ? "border-dashed border-line-strong" : "border-line"} ${className}`}
     >
-      <span className="px-2 pt-1 text-[11px] uppercase tracking-wide text-muted">Advertisement</span>
+      <span className="px-3 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-muted">Sponsored</span>
       <div className={`grid flex-1 place-items-center ${sizes[placement]}`}>{inner}</div>
     </aside>
   );
+  return asListItem ? <li className="list-none border-b border-line px-4 py-3 sm:px-5">{box}</li> : box;
 }
