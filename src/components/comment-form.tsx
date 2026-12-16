@@ -1,14 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { createComment } from "@/app/actions";
 import { LIMITS, type FormState } from "@/lib/validation";
 
 export function CommentForm({ postId, parentId, compact = false }: { postId: string; parentId?: string; compact?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createComment, { ok: false });
+  const formRef = useRef<HTMLFormElement>(null);
   const fid = `reply-${parentId ?? postId}`;
+
+  useEffect(() => {
+    if (state.ok && state.resetKey) {
+      formRef.current?.reset();
+      formRef.current?.closest("details")?.removeAttribute("open");
+    }
+  }, [state.ok, state.resetKey]);
+
   return (
-    <form action={action} className="space-y-1.5">
+    <form ref={formRef} action={action} className="space-y-1.5">
       <input type="hidden" name="postId" value={postId} />
       {parentId ? <input type="hidden" name="parentId" value={parentId} /> : null}
       <label htmlFor={fid} className={compact ? "sr-only" : "block text-sm font-semibold"}>

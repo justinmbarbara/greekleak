@@ -1,32 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { castVote } from "@/app/actions";
 
+type Vote = -1 | 0 | 1;
 type Props = {
   target: "post" | "comment" | "org";
   id: string;
   score: number;
-  initialVote?: -1 | 0 | 1;
+  initialVote?: Vote;
   layout?: "vertical" | "horizontal";
   label: string; // accessible name of the thing being voted on
   showScore?: boolean;
 };
 
-// Phase 1: optimistic local state only. Phase 2 wires this to a server
-// action that validates the session and applies the vote atomically.
-export function VoteControl({ score, initialVote = 0, layout = "vertical", label, showScore = true }: Props) {
-  const [vote, setVote] = useState<-1 | 0 | 1>(initialVote);
-  const shown = score - initialVote + vote;
+// Optimistic UI; the server validates the session, applies the vote atomically
+// and returns the authoritative totals, which replace the optimistic ones.
+export function VoteControl({ target, id, score, initialVote = 0, layout = "vertical", label, showScore = true }: Props) {
+  const [state, setState] = useState<{ vote: Vote; score: number }>({ vote: initialVote, score });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
-  const press = (v: 1 | -1) => setVote((cur) => (cur === v ? 0 : v));
+  function press(v: 1 | -1) {
+    if (pending) return;
+    const prev = state;
+    const next: Vote = prev.vote === v ? 0 : v;
+    setError(null);
+    setState({ vote: next, score: prev.score - prev.vote + next });
+    startTransition(async () => {
+      const r = await castVote({ target, id, value: next });
+      if (r.ok) setState({ vote: r.value, score: r.score });
+      else {
+        setState(prev);
+        setError(r.message);
+      }
+    });
+  }
 
+  const { vote, score: shown } = state;
   const btn =
-    "grid h-8 w-8 place-items-center rounded text-muted hover:bg-surface-2 disabled:opacity-50 aria-pressed:bg-accent-soft";
+    "grid h-8 w-8 place-items-center rounded text-muted hover:bg-surface-2 aria-pressed:bg-accent-soft disabled:cursor-wait";
   return (
     <div
-      className={`flex items-center ${layout === "vertical" ? "flex-col" : "flex-row gap-0.5"}`}
+      className={`relative flex items-center ${layout === "vertical" ? "flex-col" : "flex-row gap-0.5"}`}
       role="group"
       aria-label={`Vote on ${label}`}
+      aria-busy={pending || undefined}
     >
       <button
         type="button"
@@ -56,6 +75,11 @@ export function VoteControl({ score, initialVote = 0, layout = "vertical", label
       >
         <Arrow />
       </button>
+      {error ? (
+        <p role="alert" className="absolute left-full top-0 z-10 ml-1 w-48 rounded border border-line bg-surface p-1.5 text-xs shadow-sm">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

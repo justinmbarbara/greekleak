@@ -7,18 +7,19 @@ Status legend: ✅ in place · 🟡 partial · ⏳ planned (phase)
 |---|---|---|
 | XSS via user text | Plain-text rendering through React escaping; no `dangerouslySetInnerHTML`; control/bidi chars stripped | ✅ |
 | Malformed input | Zod on every server action and query string | ✅ |
-| Forged scores | Client sends only -1/0/1; server computes totals | ✅ schema · ⏳ P2 storage |
-| Duplicate votes | PK `(target_id, session_id)` + atomic upsert in one transaction | ⏳ P2 |
-| Concurrent vote races | Row-level locking inside a SQL function; counters adjusted by delta | ⏳ P2 |
+| Forged scores | Client sends only -1/0/1; server computes totals in SQL | ✅ |
+| Duplicate votes | PK `(target_id, session_id)` + atomic upsert in one transaction | ✅ tested (50 concurrent duplicates → 1) |
+| Concurrent vote races | Advisory lock per (target, session) + delta update in one transaction | ✅ tested (100 sessions, random toggling) |
 | Automated posting/voting | Turnstile, server-verified, required for posts/comments, risk-based for votes | ⏳ P3 |
-| Burst / flooding | Upstash sliding-window limits per session AND per keyed-IP-hash, with generous campus-friendly IP limits | ⏳ P3 |
-| Replay | Turnstile tokens are single-use; action nonces; duplicate-content hash per session/school window | ⏳ P3 |
+| Burst / flooding | Per-session limits in Postgres (5 posts/h, 30 replies/h, 120 votes/10 min, 20 reports/h) ✅; Upstash limits per session AND per keyed IP hash ⏳ P3 | 🟡 |
+| Replay | Duplicate post (same board, 24h) and duplicate reply (same session, 24h) rejected in SQL ✅; single-use Turnstile tokens ⏳ P3 | 🟡 |
 | CSRF | Server actions check Origin vs Host (Next built-in); cookies `SameSite=Lax` | 🟡 |
-| Session forgery | Signed (HMAC-SHA256) `HttpOnly; Secure; SameSite=Lax` cookie with expiry | ⏳ P2 |
+| Session forgery | Signed (HMAC-SHA256) `HttpOnly; Secure; SameSite=Lax` cookie with expiry; minted on GET only; writes without it refused | ✅ tested |
+| Unauthorized DB access | RLS on all tables, no policies; privileges revoked from Supabase public roles | ✅ tested |
 | Headers | CSP with nonces, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, frame-ancestors none | ⏳ P3 |
 | Admin takeover | Supabase Auth email + TOTP MFA required; admin routes behind role check on every request; all actions logged | ⏳ P4 |
 | Hidden vote manipulation | No admin UI or API edits vote totals; exclusions only by documented automated rules, logged | policy ✅ |
-| Fixture data in prod | Data layer throws if `APP_ENV=production` while on fixtures | ✅ |
+| Fixture data in prod | Seed script refuses `--fixtures` when `APP_ENV=production`; fixture rows flagged `is_fixture` | ✅ |
 | Indexing of private pages | `robots.txt` blocks everything outside production; admin/report/new pages `noindex` | ✅ |
 
 ## Privacy-preserving abuse signals (planned retention)

@@ -7,7 +7,7 @@
 | Language | TypeScript 5.9, strict | `create-next-app` default; TS 7 not yet supported by Next |
 | Styling | Tailwind CSS 4.3 | CSS-first tokens in `globals.css`, no component library |
 | Validation | Zod 4 | Every server input parsed; query strings coerced to safe defaults |
-| Database | Postgres (Supabase hosted) | Constraints, transactions, RLS; free tier to start |
+| Database | Postgres (Supabase hosted), `postgres` driver 4.x from the server | Constraints, transactions, SQL functions, RLS. We connect with the Postgres connection string instead of supabase-js so votes/posts run as single transactional SQL functions; the public anon key is never used. |
 | Bot checks | Cloudflare Turnstile | Free, invisible for most users, server-verified |
 | Rate limits | Upstash Redis + `@upstash/ratelimit` | Serverless-friendly, distributed, free tier |
 | Tests | Vitest (unit), Playwright (e2e, mobile + desktop) | |
@@ -31,8 +31,11 @@ Client form/button ─► Server Action (src/app/actions.ts)
 ```
 Public types (`src/lib/data/types.ts`) never contain session ids, IP hashes or moderation details.
 
-## Database (Phase 2 migrations)
-`schools`, `organizations`, `categories`, `posts`, `comments` (self-referencing `parent_id`), `post_votes` / `comment_votes` / `org_votes` (PK on `(target_id, session_id)`), `anon_sessions`, `reports`, `moderation_actions`, `admin_users`, `ad_campaigns`, `ad_placements`, `ad_impressions_daily`. Denormalized counters (`score`, `upvotes`, `downvotes`, `comment_count`) are updated inside the same transaction as the vote row. Key indexes: `(school_id, created_at desc)`, `(school_id, score desc, created_at desc)`, GIN full-text on posts, `(post_id, parent_id)` on comments. RLS on every table with no anon policies: the app connects with a server-only role; the public anon key gets nothing.
+## Sessions
+`src/proxy.ts` issues `gl_sid` = `uuid.issuedAt.HMAC-SHA256` (HttpOnly, Secure in prod, SameSite=Lax, 180 days) on GET page loads only. Server actions verify the signature, then `touch_session()` registers it and returns any moderator restriction. A POST without a valid cookie is refused.
+
+## Database (migrations in `supabase/migrations`)
+`schools`, `organizations`, `categories`, `posts`, `comments` (self-referencing `parent_id`), `post_votes` / `comment_votes` / `org_votes` (PK on `(target_id, session_id)`), `anon_sessions`, `reports`, `moderation_actions`, `admin_users`, `ad_campaigns`, `ad_placements`, `ad_impressions_daily`. Denormalized counters (`upvotes`, `downvotes`, `comment_count`; `score` is a generated column) are updated inside the same transaction as the vote row. `cast_vote()` takes a transaction-scoped advisory lock on (target, session), reads the old vote, upserts/deletes, and applies the exact delta. `create_post()` rejects the same normalized content on the same board within 24h (advisory-locked so concurrent replays can't both land). Key indexes: `(school_id, created_at desc)`, `(school_id, score desc, created_at desc)`, GIN full-text on posts, `(post_id, parent_id)` on comments. RLS on every table with no policies; `secure_public_tables()` revokes all table and function privileges from `anon`/`authenticated`. Tested.
 
 ## Ranking math
 `src/lib/ranking.ts`: Wilson lower bound, trending decay `max(score,0)+0.5·comments / (ageHours+2)^1.6`, top windows. Unit tested.

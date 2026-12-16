@@ -32,8 +32,9 @@ describe("newCommentSchema", () => {
 
 describe("voteSchema", () => {
   it("only allows -1, 0, 1", () => {
-    expect(voteSchema.safeParse({ target: "post", id: "abc", value: 5 }).success).toBe(false);
-    expect(voteSchema.safeParse({ target: "post", id: "abc", value: 1 }).success).toBe(true);
+    expect(voteSchema.safeParse({ target: "post", id: "123", value: 5 }).success).toBe(false);
+    expect(voteSchema.safeParse({ target: "post", id: "abc", value: 1 }).success).toBe(false);
+    expect(voteSchema.safeParse({ target: "post", id: "123", value: 1 }).success).toBe(true);
   });
 });
 

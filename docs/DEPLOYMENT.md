@@ -12,7 +12,7 @@
 `APP_ENV` must be set at **build** time as well as runtime (robots.txt is generated at build).
 
 ## Planned steps (filled in as phases land)
-1. Create Supabase project (free tier) → apply `supabase/migrations` → set server-only env vars in the host. *(Phase 2)*
+1. Supabase (free tier): create a project; copy the **transaction pooler** connection string (port 6543) into the host as `DATABASE_URL`. Run `DATABASE_URL=... npm run db:migrate` then `npm run db:seed` (no `--fixtures` outside dev/staging). Generate `SESSION_SECRET` with `openssl rand -base64 32`.
 2. Create Turnstile widget and Upstash Redis database (both free tiers). *(Phase 3)*
 3. Import the GitHub repo into the host, set env vars from `.env.example`, deploy to a preview URL with `APP_ENV=staging`.
 4. Run `npm run test:e2e` with `E2E_BASE_URL` pointing at staging.

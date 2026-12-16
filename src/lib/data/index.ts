@@ -1,19 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
-
-// Data access layer. Every page reads through these functions.
-// Phase 1: backed by DEV ONLY fixtures. Phase 2 swaps the bodies for
-// Postgres queries without changing the signatures.
-
-import {
-  fixtureCategories,
-  fixtureComments,
-  fixtureOrgs,
-  fixturePosts,
-  fixtureSchools,
-  type FixturePost,
-} from "./fixtures";
-import { MIN_RANKING_VOTES, TOP_WINDOW_HOURS, trendingScore, wilsonLowerBound } from "../ranking";
+import { db } from "../db";
+import { MIN_RANKING_VOTES, TOP_WINDOW_HOURS, wilsonLowerBound } from "../ranking";
 import type {
   Category,
   Comment,
@@ -26,62 +14,61 @@ import type {
   RankedOrganization,
   School,
   TopWindow,
+  VoteValue,
 } from "./types";
 
+// Data access layer: the only module that reads content from Postgres.
+// Every function is request-time (connection()) and returns public shapes only.
+
 export const PAGE_SIZE = 20;
+const TRENDING_POOL = 1000; // trending ranks the newest N posts per board
+const ID = /^\d{1,18}$/;
 
-// Every read is request-time data: opt out of prerendering before touching the clock or the store.
-async function assertFixturesAllowed() {
-  await connection();
-  if (process.env.APP_ENV === "production") {
-    throw new Error("Fixture data must never be served in production. Configure the database.");
-  }
-}
+type SchoolRow = {
+  id: bigint;
+  slug: string;
+  name: string;
+  short_name: string;
+  city: string;
+  state: string;
+  popular: boolean;
+  last_activity_at: Date | null;
+  post_count: number;
+};
 
-const isoMinutesAgo = (now: Date, minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
-
-function toSummary(p: FixturePost, now: Date): PostSummary {
-  const category = fixtureCategories.find((c) => c.slug === p.category) ?? null;
-  return {
-    id: p.id,
-    schoolSlug: p.school,
-    title: p.title,
-    preview: p.body.length > 180 ? `${p.body.slice(0, 177).trimEnd()}…` : p.body,
-    category,
-    score: p.up - p.down,
-    upvotes: p.up,
-    downvotes: p.down,
-    commentCount: fixtureComments.filter((c) => c.postId === p.id && !c.removed).length,
-    createdAt: isoMinutesAgo(now, p.minutesAgo),
-    locked: Boolean(p.locked),
-  };
-}
+const toSchool = (r: SchoolRow): School => ({
+  id: String(r.id),
+  slug: r.slug,
+  name: r.name,
+  shortName: r.short_name,
+  city: r.city,
+  state: r.state,
+  popular: r.popular,
+  postCount: Number(r.post_count),
+  lastActivityAt: r.last_activity_at?.toISOString() ?? null,
+});
 
 export async function listSchools(opts: { q?: string } = {}): Promise<School[]> {
-  await assertFixturesAllowed();
-  const now = new Date();
-  const q = opts.q?.trim().toLowerCase();
-  return fixtureSchools
-    .filter((s) => !q || s.name.toLowerCase().includes(q) || s.shortName.toLowerCase().includes(q) || s.city.toLowerCase().includes(q))
-    .map((s) => {
-      const posts = fixturePosts.filter((p) => p.school === s.slug);
-      const latest = posts.reduce<number | null>((m, p) => (m === null || p.minutesAgo < m ? p.minutesAgo : m), null);
-      return {
-        id: s.slug,
-        slug: s.slug,
-        name: s.name,
-        shortName: s.shortName,
-        city: s.city,
-        state: s.state,
-        popular: s.popular,
-        postCount: posts.length,
-        lastActivityAt: latest === null ? null : isoMinutesAgo(now, latest),
-      };
-    });
+  await connection();
+  const q = opts.q?.trim().slice(0, 80);
+  const like = q ? `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null;
+  const rows = await db()<SchoolRow[]>`
+    select s.id, s.slug, s.name, s.short_name, s.city, s.state, s.popular, s.last_activity_at,
+           (select count(*) from posts p where p.school_id = s.id and p.status = 'visible')::int as post_count
+    from schools s
+    where s.active ${like ? db()`and (s.name ilike ${like} or s.short_name ilike ${like} or s.city ilike ${like})` : db()``}
+    order by s.name`;
+  return rows.map(toSchool);
 }
 
 export async function getSchool(slug: string): Promise<School | null> {
-  return (await listSchools()).find((s) => s.slug === slug) ?? null;
+  await connection();
+  if (!/^[a-z0-9-]{2,80}$/.test(slug)) return null;
+  const [row] = await db()<SchoolRow[]>`
+    select s.id, s.slug, s.name, s.short_name, s.city, s.state, s.popular, s.last_activity_at,
+           (select count(*) from posts p where p.school_id = s.id and p.status = 'visible')::int as post_count
+    from schools s where s.slug = ${slug} and s.active`;
+  return row ? toSchool(row) : null;
 }
 
 export async function listRecentlyActiveSchools(limit = 6): Promise<School[]> {
@@ -92,7 +79,40 @@ export async function listRecentlyActiveSchools(limit = 6): Promise<School[]> {
 }
 
 export async function listCategories(): Promise<Category[]> {
-  return fixtureCategories;
+  await connection();
+  return db()<Category[]>`select slug, name from categories order by sort_order, name`;
+}
+
+type PostRow = {
+  id: bigint;
+  school_slug: string;
+  title: string;
+  body: string;
+  category_slug: string | null;
+  category_name: string | null;
+  score: number;
+  upvotes: number;
+  downvotes: number;
+  comment_count: number;
+  created_at: Date;
+  locked: boolean;
+};
+
+function toSummary(r: PostRow): PostSummary {
+  const body = r.body;
+  return {
+    id: String(r.id),
+    schoolSlug: r.school_slug,
+    title: r.title,
+    preview: body.length > 180 ? `${body.slice(0, 177).trimEnd()}…` : body,
+    category: r.category_slug ? { slug: r.category_slug, name: r.category_name ?? r.category_slug } : null,
+    score: r.score,
+    upvotes: r.upvotes,
+    downvotes: r.downvotes,
+    commentCount: r.comment_count,
+    createdAt: r.created_at.toISOString(),
+    locked: r.locked,
+  };
 }
 
 export async function listPosts(opts: {
@@ -103,83 +123,130 @@ export async function listPosts(opts: {
   category?: string;
   page: number;
 }): Promise<Page<PostSummary>> {
-  await assertFixturesAllowed();
-  const now = new Date();
-  const q = opts.q?.trim().toLowerCase();
-  let rows = fixturePosts
-    .filter((p) => p.school === opts.schoolSlug)
-    .filter((p) => !opts.category || p.category === opts.category)
-    .filter((p) => !q || p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q))
-    .map((p) => toSummary(p, now));
+  await connection();
+  const sql = db();
+  const offset = (opts.page - 1) * PAGE_SIZE;
+  const filters = sql`
+    p.school_id = (select id from schools where slug = ${opts.schoolSlug})
+    and p.status = 'visible'
+    ${opts.category ? sql`and p.category_id = (select id from categories where slug = ${opts.category})` : sql``}
+    ${opts.q ? sql`and p.search @@ websearch_to_tsquery('english', ${opts.q})` : sql``}`;
+  const cols = sql`p.id, ${opts.schoolSlug}::text as school_slug, left(p.body, 200) as body, p.title,
+    c.slug as category_slug, c.name as category_name, p.score, p.upvotes, p.downvotes, p.comment_count, p.created_at, p.locked`;
 
+  let rows: PostRow[];
   if (opts.sort === "latest") {
-    rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    rows = await sql<PostRow[]>`
+      select ${cols} from posts p left join categories c on c.id = p.category_id
+      where ${filters} order by p.created_at desc, p.id desc limit ${PAGE_SIZE + 1} offset ${offset}`;
   } else if (opts.sort === "top") {
     const hours = TOP_WINDOW_HOURS[opts.window];
-    rows = rows.filter((r) => (now.getTime() - new Date(r.createdAt).getTime()) / 3_600_000 <= hours);
-    rows.sort((a, b) => b.score - a.score || b.createdAt.localeCompare(a.createdAt));
+    rows = await sql<PostRow[]>`
+      select ${cols} from posts p left join categories c on c.id = p.category_id
+      where ${filters} ${Number.isFinite(hours) ? sql`and p.created_at > now() - make_interval(hours => ${hours})` : sql``}
+      order by p.score desc, p.created_at desc, p.id desc limit ${PAGE_SIZE + 1} offset ${offset}`;
   } else {
-    const t = (r: PostSummary) => trendingScore(r.score, r.commentCount, new Date(r.createdAt), now);
-    rows.sort((a, b) => t(b) - t(a));
+    // Same formula as trendingScore() in src/lib/ranking.ts.
+    rows = await sql<PostRow[]>`
+      select ${cols} from (
+        select * from posts p where ${filters} order by p.created_at desc limit ${TRENDING_POOL}
+      ) p left join categories c on c.id = p.category_id
+      order by (greatest(p.score, 0) + 0.5 * p.comment_count)
+               / power(extract(epoch from (now() - p.created_at)) / 3600 + 2, 1.6) desc, p.id desc
+      limit ${PAGE_SIZE + 1} offset ${offset}`;
   }
-
-  const start = (opts.page - 1) * PAGE_SIZE;
   return {
-    items: rows.slice(start, start + PAGE_SIZE),
+    items: rows.slice(0, PAGE_SIZE).map(toSummary),
     page: opts.page,
-    hasNext: rows.length > start + PAGE_SIZE,
+    hasNext: rows.length > PAGE_SIZE,
   };
 }
 
 export async function getPost(schoolSlug: string, id: string): Promise<Post | null> {
-  await assertFixturesAllowed();
-  const p = fixturePosts.find((x) => x.id === id && x.school === schoolSlug);
-  if (!p) return null;
-  return { ...toSummary(p, new Date()), body: p.body };
+  await connection();
+  if (!ID.test(id)) return null;
+  const [row] = await db()<PostRow[]>`
+    select p.id, s.slug as school_slug, p.title, p.body, c.slug as category_slug, c.name as category_name,
+           p.score, p.upvotes, p.downvotes, p.comment_count, p.created_at, p.locked
+    from posts p join schools s on s.id = p.school_id left join categories c on c.id = p.category_id
+    where p.id = ${id} and s.slug = ${schoolSlug} and p.status = 'visible'`;
+  return row ? { ...toSummary(row), body: row.body } : null;
 }
 
 export async function listComments(postId: string, sort: CommentSort): Promise<Comment[]> {
-  await assertFixturesAllowed();
-  const now = new Date();
-  const rows: Comment[] = fixtureComments
-    .filter((c) => c.postId === postId)
-    .map((c) => ({
-      id: c.id,
-      postId: c.postId,
-      parentId: c.parentId,
-      body: c.removed ? "" : c.body,
-      score: c.score,
-      createdAt: isoMinutesAgo(now, c.minutesAgo),
-      removed: Boolean(c.removed),
-    }));
-  if (sort === "new") rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  else if (sort === "old") rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  else rows.sort((a, b) => b.score - a.score || a.createdAt.localeCompare(b.createdAt));
-  return rows;
+  await connection();
+  if (!ID.test(postId)) return [];
+  const order =
+    sort === "new"
+      ? db()`created_at desc, id desc`
+      : sort === "old"
+        ? db()`created_at asc, id asc`
+        : db()`score desc, created_at asc, id asc`;
+  const rows = await db()<
+    { id: bigint; post_id: bigint; parent_id: bigint | null; body: string; score: number; created_at: Date; status: string }[]
+  >`
+    select id, post_id, parent_id, case when status = 'visible' then body else '' end as body, score, created_at, status
+    from comments where post_id = ${postId} order by ${order} limit 1000`;
+  return rows.map((r) => ({
+    id: String(r.id),
+    postId: String(r.post_id),
+    parentId: r.parent_id === null ? null : String(r.parent_id),
+    body: r.body,
+    score: r.score,
+    createdAt: r.created_at.toISOString(),
+    removed: r.status !== "visible",
+  }));
 }
 
 export async function listRankedOrganizations(schoolSlug: string, kind: OrgKind): Promise<RankedOrganization[]> {
-  await assertFixturesAllowed();
-  const orgs = fixtureOrgs
-    .filter((o) => o.school === schoolSlug && o.kind === kind)
-    .map((o) => ({
-      id: o.id,
-      schoolSlug: o.school,
-      kind: o.kind,
-      name: o.name,
-      chapter: null,
-      upvotes: o.up,
-      downvotes: o.down,
-      totalVotes: o.up + o.down,
-      rating: wilsonLowerBound(o.up, o.down),
+  await connection();
+  // Ratings count only votes not excluded by automated abuse rules.
+  const rows = await db()<{ id: bigint; name: string; chapter: string | null; up: number; down: number }[]>`
+    select o.id, o.name, o.chapter,
+           count(v.*) filter (where v.value = 1 and not v.excluded)::int as up,
+           count(v.*) filter (where v.value = -1 and not v.excluded)::int as down
+    from organizations o
+    left join org_votes v on v.org_id = o.id
+    where o.school_id = (select id from schools where slug = ${schoolSlug})
+      and o.kind = ${kind} and o.active and o.verified
+    group by o.id`;
+  const orgs: RankedOrganization[] = rows
+    .map((r) => ({
+      id: String(r.id),
+      schoolSlug,
+      kind,
+      name: r.name,
+      chapter: r.chapter,
+      upvotes: r.up,
+      downvotes: r.down,
+      totalVotes: r.up + r.down,
+      rating: wilsonLowerBound(r.up, r.down),
       rank: null as number | null,
     }))
     .sort((a, b) => {
-      const aRanked = a.totalVotes >= MIN_RANKING_VOTES ? 1 : 0;
-      const bRanked = b.totalVotes >= MIN_RANKING_VOTES ? 1 : 0;
-      return bRanked - aRanked || b.rating - a.rating || a.name.localeCompare(b.name);
+      const ar = a.totalVotes >= MIN_RANKING_VOTES ? 1 : 0;
+      const br = b.totalVotes >= MIN_RANKING_VOTES ? 1 : 0;
+      return br - ar || b.rating - a.rating || a.name.localeCompare(b.name);
     });
   let rank = 0;
   for (const o of orgs) if (o.totalVotes >= MIN_RANKING_VOTES) o.rank = ++rank;
   return orgs;
+}
+
+/** The current session's existing votes on a set of targets (for button state). */
+export async function viewerVotes(
+  sessionId: string | null,
+  target: "post" | "comment" | "org",
+  ids: string[],
+): Promise<Record<string, VoteValue>> {
+  const clean = ids.filter((i) => ID.test(i));
+  if (!sessionId || clean.length === 0) return {};
+  const sql = db();
+  const rows =
+    target === "post"
+      ? await sql<{ id: bigint; value: number }[]>`select post_id as id, value from post_votes where session_id = ${sessionId} and post_id in ${sql(clean)}`
+      : target === "comment"
+        ? await sql<{ id: bigint; value: number }[]>`select comment_id as id, value from comment_votes where session_id = ${sessionId} and comment_id in ${sql(clean)}`
+        : await sql<{ id: bigint; value: number }[]>`select org_id as id, value from org_votes where session_id = ${sessionId} and org_id in ${sql(clean)}`;
+  return Object.fromEntries(rows.map((r) => [String(r.id), r.value as VoteValue]));
 }

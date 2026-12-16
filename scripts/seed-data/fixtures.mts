@@ -1,9 +1,9 @@
 // DEV ONLY: fictional sample content for local development and tests.
 // Every post here is invented. Organization names are placeholders
 // ("Sample ..."), not real chapters. Never load this in production:
-// src/lib/data/index.ts refuses to when NODE_ENV=production.
+// scripts/seed.mts refuses to load it when APP_ENV=production.
 
-import type { Category, OrgKind } from "./types";
+import type { Category, OrgKind } from "../../src/lib/data/types.ts";
 
 export type FixtureSchool = {
   slug: string;

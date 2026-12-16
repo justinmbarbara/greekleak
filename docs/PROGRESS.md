@@ -21,9 +21,30 @@
 - Unknown-school pages return HTTP 200 with `noindex` (streaming); revisit in Phase 2.
 - No Lighthouse/Core Web Vitals measurement yet.
 
-## Next: Phase 2: Database and core interactions
-1. SQL migrations (tables, constraints, indexes, RLS deny-by-default) + seed (schools, categories; fixtures only for local/test).
-2. Signed anonymous session cookie.
-3. Postgres-backed data layer; posts, comments, votes via SQL functions (atomic).
-4. Search (Postgres full-text) and keyset pagination.
-5. Concurrency + duplicate-vote tests against local Postgres.
+## Phase 2: Database and core interactions ✅ (2026-12-16)
+**Built**
+- 4 migrations: all tables from the spec (schools, orgs, categories, posts, comments, 3 vote tables, sessions, reports, moderation log, admins, ad campaigns/stats, settings), FKs, checks, indexes (board latest/top, GIN full-text, vote/session), RLS + privilege lockdown.
+- SQL functions: `cast_vote`, `create_post`, `create_comment`, `create_report`, `touch_session`.
+- Signed anonymous session cookie (proxy on GET; writes require it).
+- Data layer on Postgres: schools, boards (trending/latest/top + windows, category, full-text search, pagination), posts, threaded comments, rankings (Wilson, excluded votes ignored), viewer's own votes.
+- Server actions for posting, replying (nested), voting (optimistic UI, server totals win) and reporting, with per-session rate limits.
+- Seed: reference data; DEV fixtures (moved to `scripts/seed-data`) with synthetic sessions so counters equal vote rows.
+
+**Tested** (all run, all passing)
+- typecheck, lint, production build.
+- 34 Vitest tests: 19 unit + 15 database (concurrent duplicate votes, 100-session concurrency, random toggling, comment/org votes, invalid input, duplicate/concurrent post replays, reply replay, locked posts, cross-post parents, DB length limits, one report per session, anon/authenticated denied on tables and functions, RLS on every table). Found and fixed a real bug: report uniqueness ignored NULLs.
+- 16 Playwright tests (mobile + desktop): browse, sort, search, rankings, create post, XSS-as-text, vote/change/remove persisting across refresh, reply, nested reply, report, validation, cookie-less write refused.
+
+**Limitations**
+- Offset pagination (fine to ~10k posts/board); move to keyset if boards get huge.
+- Trending ranks the newest 1,000 posts per board.
+- Unknown-school pages return HTTP 200 + noindex (streaming).
+- Search uses Postgres English full text; very short/stopword-only queries match nothing.
+- One vote per browser session, not per person.
+
+## Next: Phase 3: Security
+1. Turnstile on post/reply (always) and votes (risk-based: new session, bursts).
+2. Upstash distributed limits per session + keyed IP hash; campus-friendly thresholds.
+3. Security headers + CSP with nonces; review cookie/Origin handling.
+4. Abuse signals with retention jobs; minimum session age for writes.
+5. Load/abuse simulation tests against local env.

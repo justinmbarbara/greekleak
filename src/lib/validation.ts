@@ -16,7 +16,7 @@ const clean = (s: string) =>
     .replace(/\n{4,}/g, "\n\n\n")
     .trim();
 
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id.");
+const id = z.string().regex(/^\d{1,18}$/, "Invalid id.");
 
 export const newPostSchema = z.object({
   schoolSlug: z.string().regex(/^[a-z0-9-]{2,80}$/, "Invalid school."),
@@ -65,10 +65,20 @@ export const voteSchema = z.object({
   value: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
 });
 
+export const reportSchema = z.object({
+  type: z.enum(["post", "comment"]),
+  id,
+  reason: z.enum(["threat", "doxxing", "harassment", "sexual", "defamation", "impersonation", "illegal", "spam"], {
+    error: "Choose a reason.",
+  }),
+  details: z.string().transform(clean).pipe(z.string().max(500, "Details can be at most 500 characters.")).optional(),
+});
+
 export type FormState = {
   ok: boolean;
   message?: string;
   fieldErrors?: Partial<Record<string, string>>;
+  resetKey?: number;
 };
 
 export function fieldErrors(error: z.ZodError): Partial<Record<string, string>> {

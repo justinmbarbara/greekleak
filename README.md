@@ -2,13 +2,16 @@
 
 Anonymous, account-free discussion boards and chapter rankings for Greek life. *No accounts. Just opinions.*
 
-> **Status:** Phase 1 (visual prototype on fictional fixtures). Posting, votes and reports are not stored yet. See `docs/PROGRESS.md`.
+> **Status:** Phase 2 done: posting, replies, votes and reports work against Postgres. Bot checks and distributed rate limits (Phase 3) are next. See `docs/PROGRESS.md`.
 
 ## Run it locally
-Requires Node.js 22+.
+Requires Node.js 22+ and PostgreSQL 15+ running locally (or a Supabase project).
 ```bash
 npm install
-cp .env.example .env.local   # placeholder values only
+cp .env.example .env.local    # placeholder values only; edit DATABASE_URL if needed
+createdb greekleak && createdb greekleak_test
+npm run db:migrate            # apply supabase/migrations
+npm run db:seed:dev           # schools, categories + fictional DEV fixtures
 npm run dev                   # http://localhost:3000
 ```
 Open http://localhost:3000/schools/indiana-university-bloomington.
@@ -21,6 +24,9 @@ Open http://localhost:3000/schools/indiana-university-bloomington.
 | `npm run typecheck` | Route types + TypeScript strict check |
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests (Vitest) |
+| `npm run test:db` | Unit + database tests (rebuilds `TEST_DATABASE_URL`: concurrency, duplicates, authorization) |
+| `npm run db:migrate` | Apply new migrations to `DATABASE_URL` |
+| `npm run db:seed` / `db:seed:dev` | Reference data only / plus DEV fixtures (wipes content) |
 | `npm run test:e2e` | Browser tests (Playwright; run `npx playwright install chromium` once, or set `PW_CHROME=/path/to/chrome`) |
 
 ## Docs

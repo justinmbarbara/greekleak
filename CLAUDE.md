@@ -18,13 +18,20 @@ Next.js 16 App Router (Cache Components ON: wrap request-time reads in `<Suspens
 ## Layout
 - `src/app/` routes. Public board: `/schools/[school]`, post: `/schools/[school]/posts/[id]`, rankings: `/schools/[school]/fraternities|sororities`.
 - `src/components/` reusable UI. Client components only where interaction needs it (votes, forms).
-- `src/lib/data/` the only place that reads/writes data. `fixtures.ts` is DEV ONLY sample content.
+- `src/lib/data/` the only place that reads content. Writes: `src/app/actions.ts` → SQL functions in `supabase/migrations`.
+- `src/lib/session*.ts` signed anonymous cookie (issued in `src/proxy.ts` on GET only).
+- `scripts/` migrate + seed. `scripts/seed-data/fixtures.mts` is DEV ONLY fictional content.
 - `src/lib/ranking.ts` scoring math (Wilson lower bound, trending decay). Unit tested.
 - `docs/` spec, architecture, security, deployment, progress.
+
+## Database rules
+- New schema = new migration file (never edit an applied one). End every migration that adds a table with `select secure_public_tables();`.
+- Counters (upvotes, downvotes, comment_count) change only inside SQL functions, in the same transaction as the vote/comment row.
+- `npm run test:db` rebuilds `TEST_DATABASE_URL` (local only) and runs concurrency + authorization tests.
 
 ## Conventions
 - Server Components by default; keep client JS small.
 - Render user text as plain text only (React escaping). Never `dangerouslySetInnerHTML` user content.
 - Design tokens: off-white bg, charcoal text, muted red accent (`--accent`). Compact forum layout, small radii, no gradients.
-- Run `npm run typecheck && npm run lint && npm test && npm run build` before reporting work done.
+- Run `npm run typecheck && npm run lint && npm run test:db && npm run build` (and `npm run test:e2e` against a seeded DB) before reporting work done.
 - Update `docs/PROGRESS.md` at the end of every milestone.

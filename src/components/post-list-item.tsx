@@ -1,13 +1,13 @@
 import Link from "next/link";
-import type { PostSummary } from "@/lib/data/types";
+import type { PostSummary, VoteValue } from "@/lib/data/types";
 import { relativeTime, plural } from "@/lib/format";
 import { VoteControl } from "./vote-control";
 
-export function PostListItem({ post, now }: { post: PostSummary; now: Date }) {
+export function PostListItem({ post, now, vote = 0 }: { post: PostSummary; now: Date; vote?: VoteValue }) {
   const href = `/schools/${post.schoolSlug}/posts/${post.id}`;
   return (
     <li className="flex gap-2 border-b border-line px-1 py-2.5 last:border-b-0 sm:px-2">
-      <VoteControl target="post" id={post.id} score={post.score} label={post.title} />
+      <VoteControl target="post" id={post.id} score={post.score} initialVote={vote} label={post.title} />
       <div className="min-w-0 flex-1">
         <h2 className="text-[15px] font-semibold leading-snug">
           <Link href={href} className="hover:underline visited:text-muted">

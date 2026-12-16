@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Comment } from "@/lib/data/types";
+import type { Comment, VoteValue } from "@/lib/data/types";
 import { relativeTime } from "@/lib/format";
 import { VoteControl } from "./vote-control";
 import { CommentForm } from "./comment-form";
@@ -21,7 +21,9 @@ export function buildTree(comments: Comment[]): Node[] {
   return roots;
 }
 
-export function CommentTree({ comments, now, postId, locked }: { comments: Comment[]; now: Date; postId: string; locked: boolean }) {
+type Votes = Record<string, VoteValue>;
+
+export function CommentTree({ comments, votes, now, postId, locked }: { comments: Comment[]; votes: Votes; now: Date; postId: string; locked: boolean }) {
   const roots = buildTree(comments);
   if (roots.length === 0) {
     return <p className="px-3 py-6 text-center text-sm text-muted">No replies yet.</p>;
@@ -29,18 +31,18 @@ export function CommentTree({ comments, now, postId, locked }: { comments: Comme
   return (
     <ul className="divide-y divide-line">
       {roots.map((n) => (
-        <CommentNode key={n.id} node={n} depth={0} now={now} postId={postId} locked={locked} />
+        <CommentNode key={n.id} node={n} depth={0} votes={votes} now={now} postId={postId} locked={locked} />
       ))}
     </ul>
   );
 }
 
-function CommentNode({ node, depth, now, postId, locked }: { node: Node; depth: number; now: Date; postId: string; locked: boolean }) {
+function CommentNode({ node, depth, votes, now, postId, locked }: { node: Node; depth: number; votes: Votes; now: Date; postId: string; locked: boolean }) {
   return (
     <li id={`c-${node.id}`} className={depth === 0 ? "px-2 py-2.5 sm:px-3" : "pt-2.5"}>
       <article aria-label="Anonymous reply" className="flex gap-2">
         {node.removed ? null : (
-          <VoteControl target="comment" id={node.id} score={node.score} label="this reply" layout="vertical" />
+          <VoteControl target="comment" id={node.id} score={node.score} initialVote={votes[node.id]} label="this reply" layout="vertical" />
         )}
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted">
@@ -73,7 +75,7 @@ function CommentNode({ node, depth, now, postId, locked }: { node: Node; depth: 
           {node.children.length > 0 ? (
             <ul className={depth < MAX_INDENT ? "ml-1 border-l-2 border-line pl-2.5 sm:pl-3" : ""}>
               {node.children.map((c) => (
-                <CommentNode key={c.id} node={c} depth={depth + 1} now={now} postId={postId} locked={locked} />
+                <CommentNode key={c.id} node={c} depth={depth + 1} votes={votes} now={now} postId={postId} locked={locked} />
               ))}
             </ul>
           ) : null}

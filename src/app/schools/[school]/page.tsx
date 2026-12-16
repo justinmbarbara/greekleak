@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getSchool, listCategories, listPosts } from "@/lib/data";
+import { getSchool, listCategories, listPosts, viewerVotes } from "@/lib/data";
+import { readSession } from "@/lib/session";
 import { parseBoardQuery } from "@/lib/params";
 import { SchoolHeader } from "@/components/school-header";
 import { BoardControls, boardHref } from "@/components/board-controls";
@@ -36,6 +37,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/sc
     listPosts({ schoolSlug: slug, sort: query.sort, window: query.t, q: query.q, category: query.category, page: query.page }),
     listCategories(),
   ]);
+  const session = await readSession();
+  const votes = await viewerVotes(session?.id ?? null, "post", posts.items.map((p) => p.id));
   const base = `/schools/${slug}`;
   const now = new Date();
 
@@ -74,7 +77,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/sc
               <ol>
                 {posts.items.map((p, i) => (
                   <FeedRow key={p.id} index={i}>
-                    <PostListItem post={p} now={now} />
+                    <PostListItem post={p} now={now} vote={votes[p.id]} />
                   </FeedRow>
                 ))}
               </ol>

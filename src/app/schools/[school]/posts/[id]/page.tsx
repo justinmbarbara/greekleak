@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPost, getSchool, listComments } from "@/lib/data";
+import { getPost, getSchool, listComments, viewerVotes } from "@/lib/data";
+import { readSession } from "@/lib/session";
 import { commentSortSchema, first } from "@/lib/params";
 import { absoluteTime, plural, relativeTime } from "@/lib/format";
 import { SchoolHeader } from "@/components/school-header";
@@ -34,6 +35,11 @@ export default async function PostPage({ params, searchParams }: P) {
 
   const sort = commentSortSchema.parse(first((await searchParams).sort));
   const comments = await listComments(post.id, sort);
+  const session = await readSession();
+  const [postVote, commentVotes] = await Promise.all([
+    viewerVotes(session?.id ?? null, "post", [post.id]),
+    viewerVotes(session?.id ?? null, "comment", comments.map((c) => c.id)),
+  ]);
   const now = new Date();
   const path = `/schools/${slug}/posts/${post.id}`;
 
@@ -48,7 +54,7 @@ export default async function PostPage({ params, searchParams }: P) {
             </Link>
           </p>
           <article className="flex gap-2 border-y border-line bg-surface px-2 py-3 sm:rounded sm:border sm:px-3">
-            <VoteControl target="post" id={post.id} score={post.score} label={post.title} />
+            <VoteControl target="post" id={post.id} score={post.score} initialVote={postVote[post.id]} label={post.title} />
             <div className="min-w-0 flex-1">
               <p className="text-xs text-muted">
                 {post.category ? <span className="mr-2 rounded-sm bg-surface-2 px-1.5 py-0.5 text-text">{post.category.name}</span> : null}
@@ -98,7 +104,7 @@ export default async function PostPage({ params, searchParams }: P) {
                 <CommentForm postId={post.id} />
               )}
             </div>
-            <CommentTree comments={comments} now={now} postId={post.id} locked={post.locked} />
+            <CommentTree comments={comments} votes={commentVotes} now={now} postId={post.id} locked={post.locked} />
           </section>
         </div>
         <BoardSidebar school={school} />

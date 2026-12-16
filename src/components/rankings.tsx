@@ -1,11 +1,11 @@
 import Link from "next/link";
-import type { OrgKind, RankedOrganization, School } from "@/lib/data/types";
+import type { OrgKind, RankedOrganization, School, VoteValue } from "@/lib/data/types";
 import { MIN_RANKING_VOTES } from "@/lib/ranking";
 import { VoteControl } from "./vote-control";
 import { Panel } from "./panel";
 import { AdSlot } from "./ad-slot";
 
-export function RankingsView({ school, kind, orgs }: { school: School; kind: OrgKind; orgs: RankedOrganization[] }) {
+export function RankingsView({ school, kind, orgs, votes }: { school: School; kind: OrgKind; orgs: RankedOrganization[]; votes: Record<string, VoteValue> }) {
   const label = kind === "fraternity" ? "Fraternities" : "Sororities";
   const ranked = orgs.filter((o) => o.rank !== null);
   const unranked = orgs.filter((o) => o.rank === null);
@@ -22,7 +22,7 @@ export function RankingsView({ school, kind, orgs }: { school: School; kind: Org
                   <span className="w-7 shrink-0 text-right font-serif text-lg font-bold tabular-nums text-muted">
                     {o.rank ?? "–"}
                   </span>
-                  <VoteControl target="org" id={o.id} score={o.upvotes - o.downvotes} label={o.name} layout="horizontal" showScore={false} />
+                  <VoteControl target="org" id={o.id} score={o.upvotes - o.downvotes} initialVote={votes[o.id]} label={o.name} layout="horizontal" showScore={false} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold leading-tight">{o.name}</p>
                     <p className="text-xs text-muted">
