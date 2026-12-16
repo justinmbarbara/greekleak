@@ -12,11 +12,21 @@ export function db(): postgres.Sql {
   globalForDb.__glSql = postgres(url, {
     max: Number(process.env.DATABASE_POOL_MAX ?? 5),
     prepare: !url.includes(":6543"),
+    // Encrypt traffic to any non-local database (Supabase accepts plaintext unless "Enforce SSL" is on).
+    ssl: isLocal(url) ? false : "require",
     idle_timeout: 20,
     onnotice: () => {},
     types: { bigint: postgres.BigInt },
   });
   return globalForDb.__glSql;
+}
+
+function isLocal(url: string): boolean {
+  try {
+    return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** Postgres error codes raised by our SQL functions. */
