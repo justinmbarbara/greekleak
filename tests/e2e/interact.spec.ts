@@ -12,7 +12,7 @@ test("post, reply, vote and report anonymously; votes persist after refresh", as
   await expect(page).toHaveURL(/\/posts\/\d+$/);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   // User text renders as text, not HTML.
-  await expect(page.getByText("<script>alert(1)</script>", { exact: false })).toBeVisible();
+  await expect(page.getByRole("article").getByText("<script>alert(1)</script>", { exact: false })).toBeVisible();
 
   const group = page.getByRole("group", { name: `Vote on ${title}` });
   await group.getByRole("button", { name: "Upvote" }).click();
