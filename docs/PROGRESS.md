@@ -110,3 +110,11 @@ Then: run e2e against staging, verify Turnstile + Upstash live, restore drill, r
 - Trending on home is the launch board only (no cross-school query exists yet).
 - No "OP" badge in replies: would need the server to expose an author-is-OP flag.
 - Not deployed; staging preview needs Justin's go-ahead.
+
+## Campus-first navigation ✅ local (2026-12-16), same branch
+**Built**
+- Home is now branding, one line of description and the searchable alphabetical university directory (shared with `/schools`). Removed trending posts, active campuses, popular-school chips, the "Back to last board" shortcut and all post counts/activity.
+- Campus pages: header shows no global search, only "Change university" (phones: "Schools") back to the directory. Removed post count from the school header and the rankings quick links from the sidebar. No page under `/schools/<slug>` links to another campus (e2e-tested).
+- No backend, data, voting, ranking, moderation or ad changes.
+
+**Tested** (all run, all passing): typecheck, lint, build, 50 Vitest, 76 Playwright (6 admin-on-mobile skipped by design), including new tests for the directory home and campus isolation; no horizontal overflow on 11 pages at 320–1440px.

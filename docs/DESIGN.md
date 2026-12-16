@@ -35,9 +35,9 @@ Dark mode is a separate palette (neutral charcoal, softer text, lifted accent), 
 ## Patterns
 - **Feed:** continuous list with hairline separators, not boxed cards. Row = category · time, title, 2-line preview, then a horizontal action row (vote pill, replies, share, report). The title link stretches over the row; actions sit above it. "Anonymous" is not repeated on every row because every post is anonymous.
 - **Votes:** horizontal pill under content everywhere (frees ~50px of width on phones). Upvoted = accent tint + filled arrow; downvoted = blue tint. Optimistic, server totals win (unchanged logic).
-- **Board header:** monogram, school name, location · post count, New post, then underline tabs. Sort is a pill group; categories are a horizontally scrolling chip row; search folds behind an icon on phones.
+- **Board header:** monogram, school name, location, New post, then underline tabs. Sort is a pill group; categories are a horizontally scrolling chip row; search folds behind an icon on phones.
 - **Rules:** a compact card in the desktop rail and one line at the bottom of the feed on phones. Full rules at `/rules`.
 - **Replies:** no vertical vote column; actions row under each reply; thread lines with 12–16px indent, capped at 4 levels. Inline reply composer opens under the reply.
-- **Empty states:** invite the first post; never fake activity. Home's "Active campuses" pads with popular boards labeled by real post counts.
+- **Navigation (campus-first):** home and `/schools` are the same searchable A–Z directory (instant filter, `/schools?q=` without JS). Nothing campus-specific (posts, rankings, activity, post counts) appears before a school is chosen. Inside `/schools/<slug>/…` the header drops global search and shows only a discreet "Change university" ("Schools" on phones) back to the directory; no other-campus links or switchers anywhere on campus pages.
+- **Empty states:** invite the first post; never fake activity.
 - **Ads:** `AdSlot` renders nothing when ads are off (no empty rows). When on: labeled "Sponsored", bordered like content but never styled as a post; in-feed after posts 6 and 16, sidebar on `lg`, one below a post. No pop-ups or interstitials.
-- **Memory:** last visited board is stored in `localStorage` (`lastSchool`) for a "Back to …" shortcut on home. Never sent to the server.

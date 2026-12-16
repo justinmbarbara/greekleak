@@ -1,8 +1,6 @@
 import Link from "next/link";
 import type { School } from "@/lib/data/types";
-import { plural } from "@/lib/format";
 import { PlusIcon } from "./icons";
-import { RememberSchool } from "./remember-school";
 
 type Tab = "discussion" | "fraternities" | "sororities";
 
@@ -28,7 +26,6 @@ export function SchoolHeader({ school, active, showNewPost = true }: { school: S
   ];
   return (
     <div className="bleed mb-3 border-b border-line bg-surface px-4 pt-4 sm:mt-5 sm:rounded-lg sm:border sm:px-5 sm:pt-5">
-      <RememberSchool slug={school.slug} name={school.name} />
       <div className="flex items-center gap-3">
         <SchoolMonogram school={school} />
         <div className="min-w-0 flex-1">
@@ -38,7 +35,7 @@ export function SchoolHeader({ school, active, showNewPost = true }: { school: S
             </Link>
           </h1>
           <p className="mt-0.5 truncate text-[0.8125rem] text-muted">
-            {school.city}, {school.state} · {plural(school.postCount, "post")}
+            {school.city}, {school.state}
           </p>
         </div>
         {showNewPost ? <Link href={`${base}/new`} className="btn btn-primary shrink-0 px-3 sm:px-4" aria-label="New post">

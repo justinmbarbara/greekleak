@@ -6,7 +6,6 @@ import { readSession } from "@/lib/session";
 import { commentSortSchema, first } from "@/lib/params";
 import { absoluteTime, plural, relativeTime } from "@/lib/format";
 import { SchoolMonogram } from "@/components/school-header";
-import { RememberSchool } from "@/components/remember-school";
 import { VoteControl } from "@/components/vote-control";
 import { CommentTree } from "@/components/comment-tree";
 import { CommentForm } from "@/components/comment-form";
@@ -49,7 +48,6 @@ export default async function PostPage({ params, searchParams }: P) {
 
   return (
     <>
-      <RememberSchool slug={school.slug} name={school.name} />
       <div className="pt-3 sm:pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_296px] lg:gap-5">
         <div className="min-w-0 space-y-3">
           <article className="bleed border-y border-line bg-surface px-4 pb-3 pt-3 sm:rounded-lg sm:border sm:px-5 sm:pt-4">
