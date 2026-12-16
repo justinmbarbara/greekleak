@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { createPost } from "@/app/actions";
 import { LIMITS, type FormState } from "@/lib/validation";
 import type { Category } from "@/lib/data/types";
+import { Turnstile } from "./turnstile";
 
 export function NewPostForm({ schoolSlug, categories }: { schoolSlug: string; categories: Category[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createPost, { ok: false });
@@ -65,6 +66,7 @@ export function NewPostForm({ schoolSlug, categories }: { schoolSlug: string; ca
           ))}
         </select>
       </div>
+      <Turnstile action="post" resetKey={state.resetKey} />
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <button
           type="submit"

@@ -79,6 +79,7 @@ export type FormState = {
   message?: string;
   fieldErrors?: Partial<Record<string, string>>;
   resetKey?: number;
+  challengeFailed?: boolean;
 };
 
 export function fieldErrors(error: z.ZodError): Partial<Record<string, string>> {

@@ -42,9 +42,23 @@
 - Search uses Postgres English full text; very short/stopword-only queries match nothing.
 - One vote per browser session, not per person.
 
-## Next: Phase 3: Security
-1. Turnstile on post/reply (always) and votes (risk-based: new session, bursts).
-2. Upstash distributed limits per session + keyed IP hash; campus-friendly thresholds.
-3. Security headers + CSP with nonces; review cookie/Origin handling.
-4. Abuse signals with retention jobs; minimum session age for writes.
-5. Load/abuse simulation tests against local env.
+## Phase 3: Security ✅ (2026-12-16)
+**Built**
+- Turnstile: invisible-first widget; server verification with action/hostname checks, timeout, fail-closed when deployed; own single-use token store; risk-based challenge for votes (ranking votes always; others after 10 unverified votes) with inline challenge UI.
+- Distributed limits (`src/lib/rate-limit.ts`): Upstash sliding windows per session and per daily-rotating keyed IP hash, in-memory fallback; search rate limiting.
+- Security headers + CSP, 64 KB action body cap, no X-Powered-By, private no-store on board pages.
+- Retention: `purge_expired_data()` (token hashes 1h, session links 30d, idle vote-less sessions 180d).
+- Env: secrets required (fail closed) when `APP_ENV` is staging/production.
+
+**Tested** (all run, all passing): typecheck, lint, build; 42 Vitest (unit + DB, incl. Turnstile replay/action mismatch/outage/fail-closed and limiter windows); 22 Playwright (incl. headers + cookie flags, burst posting blocked, cross-session replay blocked).
+
+**Limitations / not verified here**
+- Real Turnstile widget and Upstash were not exercised end to end: this dev container can't reach Cloudflare or Upstash. Verify on staging with Cloudflare test keys first, then real keys.
+- CSP allows inline scripts (PPR trade-off).
+- IP keys trust the host's `x-real-ip`/`x-forwarded-for`; correct on Vercel, re-check on other hosts.
+- No ML/behavioral bot scoring; coordinated humans on many browsers can still brigade (mitigated by limits, Wilson ranking, vote exclusion tooling in Phase 4).
+
+## Next: Phase 4: Administration and advertising
+1. Admin auth (Supabase Auth email + TOTP MFA), `/admin` behind role check.
+2. Report queue, remove/restore, lock, restrict session, suspicious-vote review, moderation log.
+3. School/org management, ad campaigns + placements, impression stats.

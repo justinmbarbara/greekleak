@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { createComment } from "@/app/actions";
 import { LIMITS, type FormState } from "@/lib/validation";
+import { Turnstile } from "./turnstile";
 
 export function CommentForm({ postId, parentId, compact = false }: { postId: string; parentId?: string; compact?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createComment, { ok: false });
@@ -34,6 +35,7 @@ export function CommentForm({ postId, parentId, compact = false }: { postId: str
         className="block w-full rounded border border-line bg-surface px-2 py-1.5 text-[15px] text-text aria-invalid:border-accent"
         placeholder="Be blunt, not cruel. No names of private individuals."
       />
+      <Turnstile action="comment" resetKey={state.resetKey} />
       <div className="flex items-center gap-3">
         <button
           type="submit"

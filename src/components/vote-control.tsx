@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { castVote } from "@/app/actions";
+import { Turnstile } from "./turnstile";
 
 type Vote = -1 | 0 | 1;
 type Props = {
@@ -19,22 +20,28 @@ type Props = {
 export function VoteControl({ target, id, score, initialVote = 0, layout = "vertical", label, showScore = true }: Props) {
   const [state, setState] = useState<{ vote: Vote; score: number }>({ vote: initialVote, score });
   const [error, setError] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState<Vote | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function press(v: 1 | -1) {
-    if (pending) return;
+  function submit(next: Vote, token?: string) {
     const prev = state;
-    const next: Vote = prev.vote === v ? 0 : v;
     setError(null);
+    setChallenge(null);
     setState({ vote: next, score: prev.score - prev.vote + next });
     startTransition(async () => {
-      const r = await castVote({ target, id, value: next });
+      const r = await castVote({ target, id, value: next, token });
       if (r.ok) setState({ vote: r.value, score: r.score });
       else {
         setState(prev);
-        setError(r.message);
+        if (r.challenge) setChallenge(next);
+        else setError(r.message);
       }
     });
+  }
+
+  function press(v: 1 | -1) {
+    if (pending) return;
+    submit(state.vote === v ? 0 : v);
   }
 
   const { vote, score: shown } = state;
@@ -75,6 +82,15 @@ export function VoteControl({ target, id, score, initialVote = 0, layout = "vert
       >
         <Arrow />
       </button>
+      {challenge !== null ? (
+        <div role="dialog" aria-label="Human check" className="absolute left-full top-0 z-10 ml-1 w-72 rounded border border-line bg-surface p-2 text-xs shadow-sm">
+          <p className="mb-1">Quick check to confirm you&apos;re human, then your vote counts.</p>
+          <Turnstile action="vote" onToken={(t) => submit(challenge, t)} />
+          <button type="button" className="mt-1 underline" onClick={() => setChallenge(null)}>
+            Cancel
+          </button>
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="absolute left-full top-0 z-10 ml-1 w-48 rounded border border-line bg-surface p-1.5 text-xs shadow-sm">
           {error}

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSchool, listCategories, listPosts, viewerVotes } from "@/lib/data";
 import { readSession } from "@/lib/session";
+import { limitAll } from "@/lib/rate-limit";
+import { ipKey } from "@/lib/client-ip";
 import { parseBoardQuery } from "@/lib/params";
 import { SchoolHeader } from "@/components/school-header";
 import { BoardControls, boardHref } from "@/components/board-controls";
@@ -33,11 +35,17 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/sc
   if (!school) notFound();
 
   const query = parseBoardQuery(await searchParams);
+  const session = await readSession();
+  // Search is the expensive read: rate-limit it per session and per keyed IP hash.
+  const searchBlocked =
+    query.q !== undefined &&
+    !(await limitAll([["search:session", session?.id ?? "none"], ["search:ip", await ipKey()]])).success;
   const [posts, categories] = await Promise.all([
-    listPosts({ schoolSlug: slug, sort: query.sort, window: query.t, q: query.q, category: query.category, page: query.page }),
+    searchBlocked
+      ? { items: [], page: 1, hasNext: false }
+      : listPosts({ schoolSlug: slug, sort: query.sort, window: query.t, q: query.q, category: query.category, page: query.page }),
     listCategories(),
   ]);
-  const session = await readSession();
   const votes = await viewerVotes(session?.id ?? null, "post", posts.items.map((p) => p.id));
   const base = `/schools/${slug}`;
   const now = new Date();
@@ -71,7 +79,11 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/sc
             <BoardControls base={base} query={query} categories={categories} />
             {posts.items.length === 0 ? (
               <p className="px-3 py-10 text-center text-sm text-muted">
-                {query.q ? "No posts match that search." : "No posts here yet. Start the first discussion."}
+                {searchBlocked
+                  ? "Too many searches. Wait a minute and try again."
+                  : query.q
+                    ? "No posts match that search."
+                    : "No posts here yet. Start the first discussion."}
               </p>
             ) : (
               <ol>

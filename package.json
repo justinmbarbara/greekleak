@@ -16,6 +16,8 @@
     "test:db": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "next": "16.5.2",
     "postgres": "^4.3.0",
     "react": "19.3.1",
