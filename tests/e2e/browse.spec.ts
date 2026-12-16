@@ -23,13 +23,8 @@ test("board search filters posts", async ({ page }) => {
   await page.goto(IU);
   // Phones fold the search behind an icon.
   const toggle = page.locator('summary[aria-label="Search this board"]');
-  if (await toggle.isVisible()) {
-    const box = page.getByRole("searchbox", { name: "Search this board" });
-    await expect(async () => {
-      if (!(await box.isVisible())) await toggle.click();
-      await expect(box).toBeVisible({ timeout: 1000 });
-    }).toPass();
-  }
+  await page.getByRole("heading", { level: 2 }).first().waitFor(); // the feed has streamed in
+  if (await toggle.isVisible()) await toggle.click();
   await page.getByRole("searchbox", { name: "Search this board" }).fill("dues");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("heading", { level: 2, name: /Dues/ })).toBeVisible();
