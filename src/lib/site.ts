@@ -8,9 +8,10 @@ export const siteConfig = {
   launchSchool: "indiana-university-bloomington",
 };
 
-/** Ads are OFF unless explicitly configured. "placeholder" shows labeled empty slots for layout work. */
-export type AdsMode = "off" | "placeholder" | "live";
-export function adsMode(): AdsMode {
-  const v = process.env.ADS_MODE;
-  return v === "placeholder" || v === "live" ? v : "off";
+/**
+ * Env override for ads. "placeholder" shows labeled empty slots for layout work (dev only).
+ * Otherwise the admin dashboard setting (off by default) decides.
+ */
+export function adsMode(): "placeholder" | "admin" {
+  return process.env.ADS_MODE === "placeholder" && process.env.APP_ENV !== "production" ? "placeholder" : "admin";
 }

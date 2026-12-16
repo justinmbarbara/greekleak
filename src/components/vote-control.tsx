@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { castVote } from "@/app/actions";
+import { castVote, castVoteForm } from "@/app/actions";
 import { Turnstile } from "./turnstile";
 
 type Vote = -1 | 0 | 1;
@@ -48,18 +48,27 @@ export function VoteControl({ target, id, score, initialVote = 0, layout = "vert
   const btn =
     "grid h-8 w-8 place-items-center rounded text-muted hover:bg-surface-2 aria-pressed:bg-accent-soft disabled:cursor-wait";
   return (
-    <div
+    // A real form so taps work even before JavaScript loads; once hydrated, clicks are handled optimistically.
+    <form
+      action={castVoteForm}
       className={`relative flex items-center ${layout === "vertical" ? "flex-col" : "flex-row gap-0.5"}`}
       role="group"
       aria-label={`Vote on ${label}`}
       aria-busy={pending || undefined}
     >
+      <input type="hidden" name="target" value={target} />
+      <input type="hidden" name="id" value={id} />
       <button
-        type="button"
+        type="submit"
+        name="value"
+        value={vote === 1 ? 0 : 1}
         className={`${btn} aria-pressed:text-accent`}
         aria-pressed={vote === 1}
         aria-label={vote === 1 ? "Remove upvote" : "Upvote"}
-        onClick={() => press(1)}
+        onClick={(e) => {
+          e.preventDefault();
+          press(1);
+        }}
       >
         <Arrow up />
       </button>
@@ -74,11 +83,16 @@ export function VoteControl({ target, id, score, initialVote = 0, layout = "vert
         {shown}
       </span>
       <button
-        type="button"
+        type="submit"
+        name="value"
+        value={vote === -1 ? 0 : -1}
         className={`${btn} aria-pressed:text-down`}
         aria-pressed={vote === -1}
         aria-label={vote === -1 ? "Remove downvote" : "Downvote"}
-        onClick={() => press(-1)}
+        onClick={(e) => {
+          e.preventDefault();
+          press(-1);
+        }}
       >
         <Arrow />
       </button>
@@ -96,7 +110,7 @@ export function VoteControl({ target, id, score, initialVote = 0, layout = "vert
           {error}
         </p>
       ) : null}
-    </div>
+    </form>
   );
 }
 

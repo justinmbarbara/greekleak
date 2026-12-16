@@ -7,6 +7,12 @@ export async function proxy(request: NextRequest) {
   // Only page loads get a new session. A POST (server action) without a valid
   // cookie is refused downstream, which stops naive scripted submissions.
   if (request.method !== "GET" && request.method !== "HEAD") return NextResponse.next();
+
+  // Optimistic admin gate (every admin page and action still verifies the session in the database).
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/admin") && path !== "/admin/login" && !request.cookies.has("gl_admin")) {
+    return NextResponse.redirect(new URL("/admin/login", request.url));
+  }
   const existing = request.cookies.get(SESSION_COOKIE)?.value;
   if (await verifySession(existing)) return NextResponse.next();
 

@@ -15,6 +15,10 @@ export default function Terms() {
       <p>Follow the community rules. We may remove content or restrict sessions that break them.</p>
       <h2>No guarantees</h2>
       <p>The service is provided as is. Rankings are opinion polls, not statements of fact. Content is posted by anonymous users and does not reflect our views.</p>
+      <h2>Moderation and appeals</h2>
+      <p>We remove content only under the published community rules. If you believe a removal was a mistake, contact us with the post link and we will review it. Every moderator action is logged.</p>
+      <h2>Advertising</h2>
+      <p>Advertisers cannot buy rankings, remove posts or influence moderation.</p>
       <h2>Legal requests and takedowns</h2>
       <p>Send legal notices, including copyright notices, through the contact page. We respond to valid legal process.</p>
     </ProsePage>

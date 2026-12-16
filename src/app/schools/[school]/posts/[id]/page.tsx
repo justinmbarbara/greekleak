@@ -77,7 +77,7 @@ export default async function PostPage({ params, searchParams }: P) {
             </div>
           </article>
 
-          <AdSlot placement="post-below" />
+          <AdSlot placement="post-below" schoolSlug={slug} suppressed={post.adsDisabled} />
 
           <section id="comments" aria-labelledby="comments-h" className="border-y border-line bg-surface sm:rounded sm:border">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
@@ -107,7 +107,7 @@ export default async function PostPage({ params, searchParams }: P) {
             <CommentTree comments={comments} votes={commentVotes} now={now} postId={post.id} locked={post.locked} />
           </section>
         </div>
-        <BoardSidebar school={school} />
+        <BoardSidebar school={school} adsSuppressed={post.adsDisabled} />
       </div>
     </>
   );

@@ -88,7 +88,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/sc
             ) : (
               <ol>
                 {posts.items.map((p, i) => (
-                  <FeedRow key={p.id} index={i}>
+                  <FeedRow key={p.id} index={i} schoolSlug={slug}>
                     <PostListItem post={p} now={now} vote={votes[p.id]} />
                   </FeedRow>
                 ))}
@@ -108,13 +108,13 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/sc
 }
 
 // Inserts one labeled in-feed ad after the 6th post (renders nothing when ads are off).
-function FeedRow({ index, children }: { index: number; children: React.ReactNode }) {
+function FeedRow({ index, schoolSlug, children }: { index: number; schoolSlug: string; children: React.ReactNode }) {
   if (index !== 5) return children;
   return (
     <>
       {children}
       <li className="list-none border-b border-line p-2">
-        <AdSlot placement="in-feed" />
+        <AdSlot placement="in-feed" schoolSlug={schoolSlug} />
       </li>
     </>
   );

@@ -3,7 +3,7 @@ import type { School } from "@/lib/data/types";
 import { AdSlot } from "./ad-slot";
 import { Panel } from "./panel";
 
-export function BoardSidebar({ school }: { school: School }) {
+export function BoardSidebar({ school, adsSuppressed = false }: { school: School; adsSuppressed?: boolean }) {
   return (
     <aside aria-label="Board information" className="mt-3 space-y-3 lg:mt-0">
       <Panel title={`About this board`} className="-mx-3 sm:mx-0">
@@ -25,7 +25,7 @@ export function BoardSidebar({ school }: { school: School }) {
         </div>
       </Panel>
       <div className="hidden lg:block lg:sticky lg:top-3">
-        <AdSlot placement="sidebar" />
+        <AdSlot placement="sidebar" schoolSlug={school.slug} suppressed={adsSuppressed} />
       </div>
     </aside>
   );

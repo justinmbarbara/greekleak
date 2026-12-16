@@ -1,20 +1,24 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+// Only when an AdSense client id is configured do we allow Google's ad domains.
+const adsense = Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT);
+const adScript = adsense ? " https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google" : "";
+const adFrame = adsense ? " https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google" : "";
 
 // CSP without nonces: nonce-based CSP is incompatible with Partial Prerendering
 // (see node_modules/next/dist/docs/app/guides/content-security-policy.md).
 // XSS defense relies primarily on never rendering user text as HTML; this
 // policy still blocks third-party scripts, framing, plugins and form hijacking.
-// When live ads are enabled (Phase 4), add the ad network's domains here.
+// AdSense domains are added only when NEXT_PUBLIC_ADSENSE_CLIENT is set (verify against Google's current list).
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${adScript}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self'",
-  "connect-src 'self' https://challenges.cloudflare.com",
-  "frame-src https://challenges.cloudflare.com",
+  `connect-src 'self' https://challenges.cloudflare.com${adScript}`,
+  `frame-src https://challenges.cloudflare.com${adFrame}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

@@ -158,3 +158,10 @@ async function unverifiedVoteCount(sessionId: string): Promise<number> {
             (select count(*) from comment_votes where session_id = ${sessionId}))::int as n`;
   return r?.n ?? 0;
 }
+
+/** No-JS / pre-hydration fallback for vote buttons (progressive enhancement). */
+export async function castVoteForm(fd: FormData): Promise<void> {
+  const value = Number(fd.get("value"));
+  await castVote({ target: String(fd.get("target") ?? ""), id: String(fd.get("id") ?? ""), value });
+  revalidatePath("/schools", "layout");
+}

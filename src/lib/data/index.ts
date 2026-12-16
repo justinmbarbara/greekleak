@@ -165,12 +165,12 @@ export async function listPosts(opts: {
 export async function getPost(schoolSlug: string, id: string): Promise<Post | null> {
   await connection();
   if (!ID.test(id)) return null;
-  const [row] = await db()<PostRow[]>`
+  const [row] = await db()<(PostRow & { ads_disabled: boolean })[]>`
     select p.id, s.slug as school_slug, p.title, p.body, c.slug as category_slug, c.name as category_name,
-           p.score, p.upvotes, p.downvotes, p.comment_count, p.created_at, p.locked
+           p.score, p.upvotes, p.downvotes, p.comment_count, p.created_at, p.locked, p.ads_disabled
     from posts p join schools s on s.id = p.school_id left join categories c on c.id = p.category_id
     where p.id = ${id} and s.slug = ${schoolSlug} and p.status = 'visible'`;
-  return row ? { ...toSummary(row), body: row.body } : null;
+  return row ? { ...toSummary(row), body: row.body, adsDisabled: row.ads_disabled } : null;
 }
 
 export async function listComments(postId: string, sort: CommentSort): Promise<Comment[]> {

@@ -34,6 +34,7 @@ export type PostSummary = {
 
 export type Post = PostSummary & {
   body: string;
+  adsDisabled: boolean;
 };
 
 export type Comment = {

@@ -58,7 +58,23 @@
 - IP keys trust the host's `x-real-ip`/`x-forwarded-for`; correct on Vercel, re-check on other hosts.
 - No ML/behavioral bot scoring; coordinated humans on many browsers can still brigade (mitigated by limits, Wilson ranking, vote exclusion tooling in Phase 4).
 
-## Next: Phase 4: Administration and advertising
-1. Admin auth (Supabase Auth email + TOTP MFA), `/admin` behind role check.
-2. Report queue, remove/restore, lock, restrict session, suspicious-vote review, moderation log.
-3. School/org management, ad campaigns + placements, impression stats.
+## Phase 4: Administration and advertising ✅ (2026-12-16)
+**Built**
+- Admin auth built in (decision: no Supabase Auth dependency; testable locally): scrypt + mandatory TOTP, encrypted TOTP secrets, lockout, IP login limit, DB sessions, `npm run admin:create`.
+- Dashboard: overview stats (aggregate only), grouped report queue (remove / dismiss / restrict author), content search with remove/restore/lock/no-ads/restrict, reply moderation, suspicious ranking-vote review with the logged exclusion rule, schools & orgs management (owner), ads switch + direct campaigns with impressions/clicks (owner), moderation log.
+- Public: removed posts 404, removed replies show "[removed by moderators]", vote buttons work before JS loads (form fallback).
+- Ads: off by default; direct sponsor ads; AdSense component + CSP + ads.txt gated on env; per-post ad suppression; click dedupe.
+- Policy drafts updated (privacy: cookies, retention, ads; terms: appeals, ads). `docs/LEGAL_REVIEW.md` lists 11 issues for a lawyer.
+
+**Tested** (all run, all passing): typecheck, lint, build; Vitest unit + DB suite; Playwright 27 passing + 5 admin tests skipped on mobile by design (forged admin cookie, wrong/replayed TOTP, report → remove → 404 → restore → log, moderator can't manage ads/directory, sponsored ad labeled and fully removed when switched off).
+
+**Limitations**
+- AdSense not exercised (needs approval). Impression counts are server-side renders (include bots); fine for "basic aggregate".
+- No admin password-change UI: rerun `admin:create` to rotate (it also revokes sessions).
+- Admin pages are functional, not polished.
+
+## Next: Phase 5: Testing and production preparation
+1. Accessibility pass (axe), keyboard walk-through, contrast check in dark mode.
+2. Lighthouse / Core Web Vitals on a production build.
+3. Dependency audit, data-retention review, backups/restore runbook.
+4. Staging deploy (needs Justin's accounts: GitHub→Vercel, Supabase, Cloudflare Turnstile, Upstash).

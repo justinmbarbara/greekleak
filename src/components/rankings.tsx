@@ -55,7 +55,7 @@ export function RankingsView({ school, kind, orgs, votes }: { school: School; ki
       </div>
       <aside className="mt-3 space-y-3 lg:mt-0">
         <div className="hidden lg:block">
-          <AdSlot placement="sidebar" />
+          <AdSlot placement="sidebar" schoolSlug={school.slug} />
         </div>
       </aside>
     </div>

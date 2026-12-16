@@ -40,5 +40,8 @@ Public types (`src/lib/data/types.ts`) never contain session ids, IP hashes or m
 ## Ranking math
 `src/lib/ranking.ts`: Wilson lower bound, trending decay `max(score,0)+0.5·comments / (ageHours+2)^1.6`, top windows. Unit tested.
 
+## Admin
+`/admin` (noindex, robots-disallowed). `src/lib/admin/` holds auth (`auth.ts`), crypto (`crypto.ts`) and admin-only queries (`data.ts`). Server actions in `src/app/admin/actions.ts` call `requireAdmin()` / owner check first, then Zod, then SQL (`admin_set_status`, `admin_restrict_author`, `admin_exclude_unverified_org_votes`, or direct updates + `moderation_actions` insert). Pages under `src/app/admin/(panel)`: Overview, Reports, Content, Votes, Schools & orgs, Ads, Log. Roles: `owner` (everything) and `moderator` (moderation only).
+
 ## Ads
-`AdSlot` renders nothing when `ADS_MODE=off` (default). `placeholder` shows labeled reserved boxes for layout work. `live` (Phase 4) resolves a campaign per placement and school, with fixed reserved heights to avoid layout shift and a hard “Advertisement” label.
+`AdSlot` (server component) reads the admin switch in `app_settings` (`off` default / `direct` / `network`). Off renders nothing. Direct picks an enabled, in-date campaign for the placement (school-specific first), counts a daily impression, and links through `/api/ads/[id]/click` (deduplicated click count, 302 to https destination). Network renders an AdSense unit only when IDs are configured; CSP opens Google's domains only then; `/ads.txt` is served from `ADSENSE_PUBLISHER_ID`. Posts flagged "no ads" suppress all slots on that page. `ADS_MODE=placeholder` (dev only) shows labeled empty boxes. Every slot reserves fixed height and is labeled "Advertisement".

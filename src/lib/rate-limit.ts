@@ -22,6 +22,8 @@ export const RULES = {
   "report:ip": { max: 60, windowS: 3600 },
   "search:session": { max: 20, windowS: 60 },
   "search:ip": { max: 120, windowS: 60 },
+  "adclick:session": { max: 1, windowS: 86400 },
+  "admin:login:ip": { max: 10, windowS: 900 },
 } as const satisfies Record<string, Rule>;
 
 export type RuleName = keyof typeof RULES;

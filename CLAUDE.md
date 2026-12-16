@@ -5,7 +5,7 @@
 Anonymous, account-free discussion boards for Greek life, one board per university. Launch school: Indiana University Bloomington. Read `docs/PROGRESS.md` first to see where work stands.
 
 ## Non-negotiables
-- No accounts, usernames, emails or phone numbers for the public. Admins only (Phase 4) get auth + MFA.
+- No accounts, usernames, emails or phone numbers for the public. Only admins sign in (password + TOTP).
 - Never claim absolute anonymity. Never seed production with fake discussions or fake engagement.
 - All writes go through validated server code (Zod). Clients never send scores; the server computes them.
 - Secrets live in env vars read only in `server-only` modules. Never prefix a secret with `NEXT_PUBLIC_`.
@@ -13,14 +13,16 @@ Anonymous, account-free discussion boards for Greek life, one board per universi
 - No paid resources, domains or public deploys without Justin's explicit approval.
 
 ## Stack
-Next.js 16 App Router (Cache Components ON: wrap request-time reads in `<Suspense>` or `loading.tsx`; `proxy.ts` replaces middleware), React 19, TypeScript strict, Tailwind v4 (CSS-first tokens in `src/app/globals.css`), Zod 4, Postgres via Supabase (Phase 2), Turnstile + Upstash rate limits (Phase 3), Vitest, Playwright.
+Next.js 16 App Router (Cache Components ON: wrap request-time reads in `<Suspense>` or `loading.tsx`; `proxy.ts` replaces middleware), React 19, TypeScript strict, Tailwind v4 (CSS-first tokens in `src/app/globals.css`), Zod 4, Postgres via Supabase (Phase 2), Turnstile + Upstash rate limits, Vitest, Playwright.
 
 ## Layout
 - `src/app/` routes. Public board: `/schools/[school]`, post: `/schools/[school]/posts/[id]`, rankings: `/schools/[school]/fraternities|sororities`.
 - `src/components/` reusable UI. Client components only where interaction needs it (votes, forms).
 - `src/lib/data/` the only place that reads content. Writes: `src/app/actions.ts` → SQL functions in `supabase/migrations`.
 - `src/lib/session*.ts` signed anonymous cookie (issued in `src/proxy.ts` on GET only).
-- `scripts/` migrate + seed. `scripts/seed-data/fixtures.mts` is DEV ONLY fictional content.
+- `scripts/` migrate, seed, create-admin. `scripts/seed-data/fixtures.mts` is DEV ONLY fictional content.
+- `src/app/admin/` + `src/lib/admin/`: built-in admin auth (password + TOTP). Every admin page/action calls `requireAdmin()` itself.
+- `src/lib/ads.ts`, `src/components/ad-slot.tsx`: ads off by default (admin switch in `app_settings`).
 - `src/lib/ranking.ts` scoring math (Wilson lower bound, trending decay). Unit tested.
 - `docs/` spec, architecture, security, deployment, progress.
 
