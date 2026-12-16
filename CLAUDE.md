@@ -1,0 +1,30 @@
+# The Greek Leak: Claude Code instructions
+
+@AGENTS.md
+
+Anonymous, account-free discussion boards for Greek life, one board per university. Launch school: Indiana University Bloomington. Read `docs/PROGRESS.md` first to see where work stands.
+
+## Non-negotiables
+- No accounts, usernames, emails or phone numbers for the public. Admins only (Phase 4) get auth + MFA.
+- Never claim absolute anonymity. Never seed production with fake discussions or fake engagement.
+- All writes go through validated server code (Zod). Clients never send scores; the server computes them.
+- Secrets live in env vars read only in `server-only` modules. Never prefix a secret with `NEXT_PUBLIC_`.
+- Admins can never edit organic vote totals or rankings. Every admin action is logged.
+- No paid resources, domains or public deploys without Justin's explicit approval.
+
+## Stack
+Next.js 16 App Router (Cache Components ON: wrap request-time reads in `<Suspense>` or `loading.tsx`; `proxy.ts` replaces middleware), React 19, TypeScript strict, Tailwind v4 (CSS-first tokens in `src/app/globals.css`), Zod 4, Postgres via Supabase (Phase 2), Turnstile + Upstash rate limits (Phase 3), Vitest, Playwright.
+
+## Layout
+- `src/app/` routes. Public board: `/schools/[school]`, post: `/schools/[school]/posts/[id]`, rankings: `/schools/[school]/fraternities|sororities`.
+- `src/components/` reusable UI. Client components only where interaction needs it (votes, forms).
+- `src/lib/data/` the only place that reads/writes data. `fixtures.ts` is DEV ONLY sample content.
+- `src/lib/ranking.ts` scoring math (Wilson lower bound, trending decay). Unit tested.
+- `docs/` spec, architecture, security, deployment, progress.
+
+## Conventions
+- Server Components by default; keep client JS small.
+- Render user text as plain text only (React escaping). Never `dangerouslySetInnerHTML` user content.
+- Design tokens: off-white bg, charcoal text, muted red accent (`--accent`). Compact forum layout, small radii, no gradients.
+- Run `npm run typecheck && npm run lint && npm test && npm run build` before reporting work done.
+- Update `docs/PROGRESS.md` at the end of every milestone.
