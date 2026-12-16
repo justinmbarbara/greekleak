@@ -73,8 +73,20 @@
 - No admin password-change UI: rerun `admin:create` to rotate (it also revokes sessions).
 - Admin pages are functional, not polished.
 
-## Next: Phase 5: Testing and production preparation
-1. Accessibility pass (axe), keyboard walk-through, contrast check in dark mode.
-2. Lighthouse / Core Web Vitals on a production build.
-3. Dependency audit, data-retention review, backups/restore runbook.
-4. Staging deploy (needs Justin's accounts: GitHub→Vercel, Supabase, Cloudflare Turnstile, Upstash).
+## Phase 5: Testing and production preparation 🟡 (local work done 2026-12-16; staging needs accounts)
+**Done**
+- Accessibility: axe WCAG 2.1 A/AA on 9 pages × light/dark × mobile/desktop + post page: 0 violations. Keyboard skip link and keyboard voting tested. Fixed: loading skeleton ARIA, vote group role.
+- Lighthouse 12 (mobile, simulated throttling, local production build): Board: Performance 94, Accessibility 100, Best Practices 100, CLS 0, FCP 0.9s, LCP 3.0s, TBT 120ms, 329 KiB. Home: 98 / 100 / 100, LCP 2.2s. SEO flags are expected locally (noindex outside production; board meta description streams for browsers but is in `<head>` for crawlers, verified with a Googlebot user agent).
+- `npm audit`: 0 vulnerabilities. Outdated: Tailwind patch (4.3.5), TS 7 (not yet supported by Next; stay on 5.9).
+- Back/forward cache re-enabled (`private, no-cache` instead of `no-store`).
+- `docs/MAINTENANCE.md`: routine, backups, restore drill, incidents, secret rotation.
+- Totals: 50 Vitest (unit + DB) and 66 Playwright tests passing (6 admin-on-mobile skipped by design).
+
+**Needs Justin (in order)**
+1. Vercel account (Hobby is fine for staging; Pro or another commercial host before ads), import `justinmbarbara/greekleak`.
+2. Supabase free project → `DATABASE_URL` (pooler) in Vercel; run migrations + `db:seed` from your computer.
+3. Cloudflare Turnstile widget → site key + secret in Vercel.
+4. Upstash Redis free database → REST URL + token in Vercel.
+5. Generate `SESSION_SECRET`, `IP_HASH_SECRET`, `ADMIN_ENCRYPTION_KEY` (`openssl rand -base64 32` each) into Vercel; set `APP_ENV=staging`.
+6. `npm run admin:create -- you@example.com owner` against staging.
+Then: run e2e against staging, verify Turnstile + Upstash live, restore drill, real IU chapter list, lawyer review, production go/no-go.

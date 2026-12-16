@@ -49,12 +49,10 @@ export function VoteControl({ target, id, score, initialVote = 0, layout = "vert
     "grid h-8 w-8 place-items-center rounded text-muted hover:bg-surface-2 aria-pressed:bg-accent-soft disabled:cursor-wait";
   return (
     // A real form so taps work even before JavaScript loads; once hydrated, clicks are handled optimistically.
+    <div role="group" aria-label={`Vote on ${label}`} aria-busy={pending || undefined} className="relative">
     <form
       action={castVoteForm}
-      className={`relative flex items-center ${layout === "vertical" ? "flex-col" : "flex-row gap-0.5"}`}
-      role="group"
-      aria-label={`Vote on ${label}`}
-      aria-busy={pending || undefined}
+      className={`flex items-center ${layout === "vertical" ? "flex-col" : "flex-row gap-0.5"}`}
     >
       <input type="hidden" name="target" value={target} />
       <input type="hidden" name="id" value={id} />
@@ -111,6 +109,7 @@ export function VoteControl({ target, id, score, initialVote = 0, layout = "vert
         </p>
       ) : null}
     </form>
+    </div>
   );
 }
 

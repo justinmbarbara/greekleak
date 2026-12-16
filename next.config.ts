@@ -54,8 +54,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      // Never cache pages that may carry a fresh session cookie in shared caches.
-      { source: "/schools/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      // Never store pages that may carry a session cookie in shared caches (private), but keep back/forward cache working.
+      { source: "/schools/:path*", headers: [{ key: "Cache-Control", value: "private, no-cache" }] },
     ];
   },
 };

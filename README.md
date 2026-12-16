@@ -2,7 +2,7 @@
 
 Anonymous, account-free discussion boards and chapter rankings for Greek life. *No accounts. Just opinions.*
 
-> **Status:** Phase 2 done: posting, replies, votes and reports work against Postgres. Bot checks and distributed rate limits (Phase 3) are next. See `docs/PROGRESS.md`.
+> **Status:** MVP feature-complete locally (Phases 1–4, Phase 5 local checks). Not deployed. Staging needs hosting/database/bot-check accounts. See `docs/PROGRESS.md`.
 
 ## Run it locally
 Requires Node.js 22+ and PostgreSQL 15+ running locally (or a Supabase project).
@@ -35,4 +35,6 @@ Open http://localhost:3000/schools/indiana-university-bloomington.
 - `docs/SECURITY.md` threat model, retention, limitations
 - `docs/DEPLOYMENT.md` how to deploy (do not deploy publicly without sign-off)
 - `docs/PROGRESS.md` what's done and what's next
+- `docs/MAINTENANCE.md` routine tasks, backups, restore, incidents
+- `docs/LEGAL_REVIEW.md` questions for a lawyer before launch
 - `CLAUDE.md` instructions for Claude Code sessions

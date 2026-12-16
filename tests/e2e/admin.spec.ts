@@ -75,6 +75,7 @@ test("a report reaches the dashboard and the post can be removed and restored", 
 
   await page.goto(`/admin/content?q=${encodeURIComponent(title.split(" ").pop()!)}&removed=1`);
   await page.locator("li", { hasText: title }).getByRole("button", { name: "Restore" }).click();
+  await expect(page.locator("li", { hasText: title })).toHaveCount(0); // left the "removed only" list
   await visitor.goto(postUrl);
   await expect(visitor.getByRole("heading", { name: title })).toBeVisible();
 
