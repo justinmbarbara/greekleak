@@ -34,12 +34,13 @@ let warned = false;
 
 function getRedis(): Redis | null {
   if (redis !== undefined) return redis;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // UPSTASH_* when set by hand; KV_* when added through the Vercel Marketplace.
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   redis = url && token ? new Redis({ url, token }) : null;
   if (!redis && isDeployed() && !warned) {
     warned = true;
-    console.warn("UPSTASH_REDIS_REST_URL/TOKEN not set: rate limits are per-instance only. Configure Upstash before launch.");
+    console.warn("Upstash REST URL/token not set (UPSTASH_REDIS_REST_* or KV_REST_API_*): rate limits are per-instance only. Configure Upstash before launch.");
   }
   return redis;
 }
