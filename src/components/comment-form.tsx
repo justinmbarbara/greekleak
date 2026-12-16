@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { createComment } from "@/app/actions";
 import { LIMITS, type FormState } from "@/lib/validation";
 import { Turnstile } from "./turnstile";
@@ -8,11 +8,17 @@ import { Turnstile } from "./turnstile";
 export function CommentForm({ postId, parentId, compact = false }: { postId: string; parentId?: string; compact?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createComment, { ok: false });
   const formRef = useRef<HTMLFormElement>(null);
+  // Controlled so a failed check or validation error doesn't wipe the reply.
+  const [body, setBody] = useState("");
+  const [clearedFor, setClearedFor] = useState<number | undefined>();
+  if (state.ok && state.resetKey && state.resetKey !== clearedFor) {
+    setClearedFor(state.resetKey);
+    setBody("");
+  }
   const fid = `reply-${parentId ?? postId}`;
 
   useEffect(() => {
     if (state.ok && state.resetKey) {
-      formRef.current?.reset();
       formRef.current?.closest("details")?.removeAttribute("open");
     }
   }, [state.ok, state.resetKey]);
@@ -29,6 +35,8 @@ export function CommentForm({ postId, parentId, compact = false }: { postId: str
         name="body"
         required
         maxLength={LIMITS.commentMax}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
         rows={compact ? 3 : 4}
         aria-invalid={Boolean(state.fieldErrors?.body) || undefined}
         aria-describedby={`${fid}-msg`}

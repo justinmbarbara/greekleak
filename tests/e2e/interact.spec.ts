@@ -56,6 +56,16 @@ test("validation errors are shown clearly", async ({ page }) => {
   await expect(page.getByText(/Title needs at least 5 characters/)).toBeVisible();
 });
 
+test("a failed submit keeps what the user typed", async ({ page }) => {
+  await page.goto(`${IU}/new`);
+  await page.getByLabel("Title").fill("hey");
+  await page.getByLabel("Body").fill("This text must survive a failed submit.");
+  await page.getByRole("button", { name: "Post anonymously" }).click();
+  await expect(page.getByText(/Title needs at least 5 characters/)).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveValue("hey");
+  await expect(page.getByLabel("Body")).toHaveValue("This text must survive a failed submit.");
+});
+
 test("a write without a session cookie is refused", async ({ browser }) => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
